@@ -32,6 +32,10 @@ td.l{text-align:left;white-space:normal}
 .sub{text-align:center;color:#566573;font-size:13px;margin:0 0 10px}
 .err{color:#B42318;text-align:center;min-height:18px;font-size:13px}
 .soon{text-align:center;padding:60px 10px;color:#627D98}
+.zone{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.zone h4{margin:0;width:100%;font-size:14px}
+.zone input,.zone select{font-size:16px;width:105px;font-weight:bold;text-align:center;padding:5px;border:1px solid #9AA5B1;border-radius:4px}
+.total{background:#34495E;color:#fff;font-size:20px;font-weight:bold;text-align:center;padding:14px;border-radius:6px;margin-top:14px}
 @media(max-width:700px){.shell{flex-direction:column}aside{width:auto;display:flex;flex-wrap:wrap;gap:2px;padding:8px}aside h1,aside small{display:none}aside button{width:auto;font-size:12px;padding:8px}}
 @media print{aside,.tabs,.saisie .btn,.noprint{display:none!important}main{padding:0}.card{border:0}body{background:#fff}}
 </style>
@@ -130,12 +134,84 @@ function calcFTP(){
  rows.map((r,i)=>`<tr>${r.map((c,j)=>`<td style="background:${ZONES[i][7]};color:#202020"${j>4?' class="l"':""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
  <p class="sub">Les puissances sont arrondies au watt. Les plages suivent les pourcentages indiqués.</p>`}
 
+// ---------- Onglet : Estimation CAP ----------
+const COEF_CAP={"5 km":.90,"10 km":.85,"Semi-marathon":.80,"Marathon":.75};
+function pgCAP(){
+ setTimeout(()=>{$("#vma").addEventListener("input",calcCAP);calcCAP()});
+ return `<h2>ESTIMATION DES PERFORMANCES EN COURSE À PIED</h2>
+ <p class="sub">Saisissez la VMA du coureur pour obtenir une estimation sur quatre distances.</p>
+ <div class="saisie"><b>VMA du coureur :</b><input id="vma" type="text" inputmode="decimal" value="${fr(store.get("vma_cap",14),1)}"><b>km/h</b>
+ <button class="btn" onclick="calcCAP()">Actualiser</button><button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>
+ <div class="err" id="err"></div><h3 style="text-align:center">PRÉDICTIONS SUR LES 4 DISTANCES</h3><div id="res"></div><div id="det"></div>
+ <p class="sub"><i>Estimations indicatives basées sur des pourcentages de VMA. Les performances réelles dépendent notamment de l'endurance, de l'expérience et du niveau du coureur.</i></p>`}
+function vmaCAP(){const v=num($("#vma").value);if(!(v>=5&&v<=30)){$("#err").textContent="Veuillez saisir une VMA numérique comprise entre 5 et 30 km/h.";return null}$("#err").textContent="";return v}
+function calcCAP(){
+ const vma=vmaCAP();if(vma===null)return;store.set("vma_cap",vma);
+ const rows=Object.entries(DIST).map(([n,d])=>{const c=COEF_CAP[n],v=vma*c;
+  return [n,Math.round(c*100)+" %",fr(v,2),fAv(v),fT(d*3600/v),`<button class="btn noprint" onclick="passages('${n}')">Voir km</button>`]});
+ $("#res").innerHTML=table(["Distance","% VMA","Vitesse (km/h)","Allure (min/km)","Temps estimé","Détail par km"],rows);
+ $("#det").innerHTML=""}
+function passages(n){
+ const vma=vmaCAP();if(vma===null)return;
+ const d=DIST[n],v=vma*COEF_CAP[n],a=3600/v,rows=[];
+ for(let km=1;km<=Math.floor(d);km++)rows.push([`Km ${km}`,fT(km*a)]);
+ if(d>Math.floor(d))rows.push([`Arrivée – ${+d.toPrecision(3)} km`,fT(d*a)]);
+ $("#det").innerHTML=`<h3 style="text-align:center">PASSAGES KILOMÉTRIQUES – ${n.toUpperCase()}</h3>
+ <p class="sub">Allure : ${fAv(v)} min/km — Vitesse : ${fr(v,2)} km/h — Temps estimé : ${fT(d*a)}</p>`+
+ table(["Point de passage","Temps cumulé"],rows)+
+ `<div class="saisie noprint"><button class="btn" onclick="window.print()">📄 Imprimer / PDF</button><button class="btn" onclick="$('#det').innerHTML=''">Fermer</button></div>`;
+ $("#det").scrollIntoView({behavior:"smooth"})}
+
+// ---------- Onglet : Estimation Triathlon ----------
+const FORMATS={XS:{n:400,v:10,c:2.5},S:{n:750,v:20,c:5},M:{n:1500,v:40,c:10},L:{n:1900,v:90,c:21.1},XL:{n:3800,v:180,c:42.2}};
+const tri=Object.assign({fmt:"L",n_a:"02:00",n_t:"",t1:"00:02:00",v_a:"30",v_t:"",t2:"00:01:30",c_a:"05:30",c_t:""},store.get("tri",{}));
+function secs(t){t=String(t).trim();if(!t)return null;const p=t.split(":").map(x=>{if(!/^\d+$/.test(x))throw 0;return +x});
+ if(p.length==2)return p[0]*60+p[1];if(p.length==3)return p[0]*3600+p[1]*60+p[2];throw 0}
+function fTt(v){const t=Math.max(0,Math.round(v)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?`${p2(h)}:${p2(m)}:${p2(s)}`:`${p2(m)}:${p2(s)}`}
+function triCalc(k,mode){
+ const d=FORMATS[tri.fmt][k];
+ try{
+  if(mode=="a"){
+   if(k=="v"){const v=num(tri.v_a);if(!(v>0))return;tri.v_t=fTt(d/v*3600)}
+   else{const s=secs(k=="n"?tri.n_a:tri.c_a);if(!(s>0))return;tri[k+"_t"]=fTt(k=="n"?d/100*s:d*s)}
+  }else{
+   const s=secs(tri[k+"_t"]);if(!(s>0))return;
+   if(k=="v")tri.v_a=(d*3600/s).toFixed(2).replace(/0+$/,"").replace(/\.$/,"");
+   else tri[k+"_a"]=fTt(k=="n"?s*100/d:s/d)}
+ }catch(e){}}
+function triTotal(){let t=0;["n_t","t1","v_t","t2","c_t"].forEach(f=>{try{const v=secs(tri[f]);if(v!==null)t+=v}catch(e){}});
+ const h=Math.floor(t/3600),m=Math.floor(t%3600/60);return `${p2(h)}:${p2(m)}:${p2(Math.round(t%60))}`}
+function triRefresh(){
+ const d=FORMATS[tri.fmt];
+ $("#d_n").textContent=String(d.n).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" m";$("#d_v").textContent=d.v+" km";$("#d_c").textContent=d.c+" km";
+ ["n_a","n_t","t1","v_a","v_t","t2","c_a","c_t"].forEach(f=>$("#tri_"+f).value=tri[f]);
+ $("#tri_total").textContent="TEMPS TOTAL ESTIMÉ : "+triTotal();store.set("tri",tri)}
+function triSet(f,val){
+ tri[f]=val.trim();
+ if(f=="fmt"){["n","v","c"].forEach(k=>triCalc(k,"a"))}
+ else if(f.endsWith("_a"))triCalc(f[0],"a");else if(f.endsWith("_t")&&f!="t1"&&f!="t2")triCalc(f[0],"t");
+ triRefresh()}
+function triZone(k,titre,labA,defDist){
+ const inp=(f,w)=>`<input id="tri_${f}" type="text" onchange="triSet('${f}',this.value)">`;
+ return `<div class="zone"><h4>${titre}</h4><span>Distance : <b id="d_${k}"></b></span><span>${labA} ${inp(k+"_a")}</span><span>Temps ${inp(k+"_t")}</span></div>`}
+function pgTri(){
+ setTimeout(()=>{["n","v","c"].forEach(k=>{if(!tri[k+"_t"])triCalc(k,"a")});$("#tri_fmt").value=tri.fmt;triRefresh()});
+ return `<h2>ESTIMATION DU TEMPS TOTAL TRIATHLON</h2>
+ <div class="saisie"><b>Format de l'épreuve :</b><select id="tri_fmt" onchange="triSet('fmt',this.value)" style="font-size:18px;padding:5px">${Object.keys(FORMATS).map(f=>`<option>${f}</option>`).join("")}</select>
+ <button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>`+
+ triZone("n","🏊 1. NATATION","Allure (min:sec / 100 m)")+
+ `<div class="zone"><h4>🔁 2. T1 – TRANSITION 1</h4><span>Temps (hh:mm:ss) <input id="tri_t1" type="text" onchange="triSet('t1',this.value)"></span></div>`+
+ triZone("v","🚴 3. CYCLISME","Vitesse (km/h)")+
+ `<div class="zone"><h4>🔁 4. T2 – TRANSITION 2</h4><span>Temps (hh:mm:ss) <input id="tri_t2" type="text" onchange="triSet('t2',this.value)"></span></div>`+
+ triZone("c","🏃 5. COURSE À PIED","Allure (min:sec / km)")+
+ `<div class="total" id="tri_total"></div><p class="sub"><i>Modifiez l'allure / la vitesse ou directement le temps : l'autre valeur est recalculée.</i></p>`}
+
 // ---------- Navigation ----------
 const soon=n=>()=>`<div class="soon"><h2>${n}</h2><p>Cet onglet sera converti dans une prochaine étape.</p></div>`;
 const MENU={
- "🏃 Course à pied":{"Tableau des allures":pgAllures,"Calculateur VMA":pgVMA,"Estimation CAP":soon("Estimation CAP"),"Course":soon("Course")},
+ "🏃 Course à pied":{"Tableau des allures":pgAllures,"Calculateur VMA":pgVMA,"Estimation CAP":pgCAP,"Course":soon("Course")},
  "🚴 Vélo":{"Zone FTP":pgFTP,"PMA":soon("PMA"),"Course":soon("Course vélo")},
- "🏊 Triathlon":{"Estimation Triathlon":soon("Estimation Triathlon")},
+ "🏊 Triathlon":{"Estimation Triathlon":pgTri},
  "💪 Musculation":{"Musculation":soon("Musculation")},
  "🎯 Coach":{"Coach":soon("Coach")},
  "🧰 Outils":{"Outils vélo":soon("Outils vélo")}};
