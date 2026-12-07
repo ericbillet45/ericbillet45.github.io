@@ -35,6 +35,9 @@ td.l{text-align:left;white-space:normal}
 .zone{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .zone h4{margin:0;width:100%;font-size:14px}
 .zone input,.zone select{font-size:16px;width:105px;font-weight:bold;text-align:center;padding:5px;border:1px solid #9AA5B1;border-radius:4px}
+.mu{display:flex;align-items:center;gap:6px;margin-top:5px}
+.pr{display:none}
+@media print{.pr{display:block!important}}
 .total{background:#34495E;color:#fff;font-size:20px;font-weight:bold;text-align:center;padding:14px;border-radius:6px;margin-top:14px}
 @media(max-width:700px){.shell{flex-direction:column}aside{width:auto;display:flex;flex-wrap:wrap;gap:2px;padding:8px}aside h1,aside small{display:none}aside button{width:auto;font-size:12px;padding:8px}}
 @media print{aside,.tabs,.saisie .btn,.noprint{display:none!important}main{padding:0}.card{border:0}body{background:#fff}}
@@ -247,14 +250,276 @@ function calcPMA(){
   <text x="${x}" y="${bt+18}" text-anchor="middle" font-size="13" font-weight="bold" fill="#102A43">${o.z}</text><text x="${x}" y="${bt+36}" text-anchor="middle" font-size="10" fill="#334E68">${o.d}</text><text x="${x}" y="${bt+58}" text-anchor="middle" font-size="9" fill="#486581">${o.r}% PMA</text>`});
  $("#chart").innerHTML=g+"</svg>"}
 
+// ---------- Onglet : Musculation (minuteur + programmes) ----------
+const escA=s=>esc(s).replace(/"/g,"&quot;");
+const EX0=()=>[{nom:"Exercice 1",series:4,travail:"00:45",repos:"00:15"}];
+const mu=Object.assign({nom:"",ex:EX0(),prog:[]},store.get("mus",{}));
+if(!Array.isArray(mu.ex)||!mu.ex.length)mu.ex=EX0();if(!Array.isArray(mu.prog))mu.prog=[];
+let muSel=null,MT=null;
+const muSave=()=>store.set("mus",mu);
+function muSec(v){const m=/^(\d+):(\d{1,2})$/.exec(String(v||"").trim());if(!m||+m[2]>59)throw new Error("Saisissez un temps valide au format mm:ss.");return +m[1]*60+ +m[2]}
+const muFmt=s=>{s=Math.max(0,Math.floor(s));return p2(Math.floor(s/60))+":"+p2(s%60)};
+const muDur=x=>x.series*x.travail+Math.max(0,x.series-1)*x.repos;
+function muData(){return mu.ex.map((e,i)=>{const s=Math.max(1,parseInt(e.series)||1),t=muSec(e.travail),r=muSec(e.repos);
+ if(t<=0)throw new Error(`Le temps de travail de l'exercice ${i+1} doit être supérieur à zéro.`);
+ return {nom:(e.nom||"").trim()||`Exercice ${i+1}`,series:s,travail:t,repos:r}})}
+function muTotalTxt(){try{return "Durée totale estimée : "+muFmt(muData().reduce((a,x)=>a+muDur(x),0))}catch(e){return "Durée totale estimée : vérifiez les temps saisis"}}
+function muF(i,f,v){mu.ex[i][f]=v;muSave();const el=$("#mu_tot");if(el)el.textContent=muTotalTxt()}
+function muD(i,d){mu.ex[i].series=Math.max(1,(parseInt(mu.ex[i].series)||1)+d);muSave();render()}
+function muT(i,f,d){let v;try{v=muSec(mu.ex[i][f])}catch(e){v=0}mu.ex[i][f]=muFmt(Math.max(0,v+d));muSave();render()}
+function muAdd(){mu.ex.push({nom:`Exercice ${mu.ex.length+1}`,series:3,travail:"00:30",repos:"00:30"});muSave();render()}
+function muDel(i){if(mu.ex.length<=1){alert("Il faut conserver au moins un exercice.");return}mu.ex.splice(i,1);muSave();render()}
+function muRec(){const nom=(mu.nom||"").trim();if(!nom){alert("Saisissez un nom avant d'enregistrer la séance.");return}
+ let d;try{d=muData()}catch(e){alert(e.message);return}
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);mu.prog.push({id,nom,exercices:d});muSel=id;muSave();alert(`La séance « ${nom} » a été enregistrée.`)}
+const muBt=(t,c)=>`<button class="btn" style="background:#E8EEF4;color:#102A43;padding:6px 12px" onclick="${c}">${t}</button>`;
+function pgMuTimer(){
+ const card=(e,i)=>`<div class="zone" style="padding:0;display:block;overflow:hidden"><div style="background:#102A43;color:#fff;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>EXERCICE ${i+1}</b>
+ <input type="text" style="width:200px;font-size:14px;font-weight:normal" value="${escA(e.nom)}" oninput="muF(${i},'nom',this.value)">
+ <button class="btn" style="margin-left:auto;background:#FDECEC;color:#B42318;padding:5px 9px;font-size:12px" onclick="muDel(${i})">✕ Supprimer</button></div>
+ <div style="display:flex;gap:26px;flex-wrap:wrap;padding:12px"><div><small><b>NOMBRE DE SÉRIES</b></small><div class="mu">${muBt("−",`muD(${i},-1)`)}<b style="font-size:22px;min-width:40px;text-align:center">${Math.max(1,parseInt(e.series)||1)}</b>${muBt("+",`muD(${i},1)`)}</div></div>
+ ${["travail","repos"].map(f=>`<div><small style="color:${f=="travail"?"#23834A":"#C65D12"}"><b>${f.toUpperCase()}</b></small><div class="mu">${muBt("−",`muT(${i},'${f}',-5)`)}<input type="text" style="width:80px" value="${escA(e[f])}" oninput="muF(${i},'${f}',this.value)">${muBt("+",`muT(${i},'${f}',5)`)}</div></div>`).join("")}</div></div>`;
+ return `<div class="saisie" style="justify-content:space-between"><h3 style="margin:0">Configurez vos exercices</h3><button class="btn" style="background:#DCEFFC;color:#102A43" onclick="muAdd()">+ Ajouter un exercice</button></div>`+
+ mu.ex.map(card).join("")+
+ `<div class="saisie" style="justify-content:flex-start;background:#fff;border:1px solid var(--line);padding:10px"><small><b>Nom de la séance</b></small>
+ <input type="text" style="width:200px;font-size:15px" value="${escA(mu.nom)}" oninput="mu.nom=this.value;muSave()"><b id="mu_tot" style="color:#102A43">${muTotalTxt()}</b>
+ <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" style="background:#BFE8CC;color:#123B25" onclick="muLaunch()">▶ Lancer séance</button><button class="btn" style="background:#DCEFFC;color:#102A43" onclick="muRec()">＋ Enregistrer</button></span></div>`}
+function muResume(p){const ex=p.exercices||[],q=e=>({series:+e.series||1,travail:+e.travail||0,repos:+e.repos||0});
+ return [ex.length,ex.reduce((a,e)=>a+q(e).series,0),ex.reduce((a,e)=>a+muDur(q(e)),0),ex.map(e=>`${e.nom||"Exercice"} : ${q(e).series}×${muFmt(q(e).travail)} / repos ${muFmt(q(e).repos)}`).join(" • ")]}
+function pgMuProg(){
+ const rows=mu.prog.map(p=>{const[n,s,t,r]=muResume(p);return `<tr onclick="muSel='${p.id}';render()" style="cursor:pointer;${p.id==muSel?"outline:2px solid #F59E0B;outline-offset:-2px":""}"><td class="l">${esc(p.nom||"Séance sans nom")}</td><td>${n}</td><td>${s}</td><td>${muFmt(t)}</td><td class="l">${esc(r)}</td></tr>`}).join("");
+ const sel=mu.prog.find(p=>p.id==muSel);let det="Sélectionnez une séance pour afficher le détail des exercices.";
+ if(sel){const[n,s,t,r]=muResume(sel);det=`${sel.nom} — ${n} exercice(s), ${s} séries au total, durée estimée ${muFmt(t)}\n${r}`}
+ return `<h2>Bibliothèque de séances</h2><p class="sub">Sélectionnez une séance dans le tableau pour consulter son contenu, la recharger dans le minuteur ou la supprimer.</p>
+ <div class="saisie"><button class="btn" onclick="muOpen()">↗ Ouvrir</button><button class="btn" style="background:#B42318" onclick="muRm()">✕ Supprimer</button></div>
+ <div class="wrap"><table><thead><tr>${["Séance","Exercices","Séries","Durée","Récapitulatif"].map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows||`<tr><td colspan="5">Aucune séance enregistrée.</td></tr>`}</tbody></table></div>
+ <p class="sub" style="white-space:pre-line">${esc(det)}</p>`}
+function muOpen(){const p=mu.prog.find(x=>x.id==muSel);if(!p){alert("Sélectionnez d'abord une séance dans le tableau.");return}
+ mu.ex=(p.exercices||[]).map(e=>({nom:e.nom||"",series:e.series||1,travail:muFmt(e.travail||0),repos:muFmt(e.repos||0)}));if(!mu.ex.length)mu.ex=EX0();
+ mu.nom=p.nom||"";muSave();curT="Minuteur";render()}
+function muRm(){const p=mu.prog.find(x=>x.id==muSel);if(!p){alert("Sélectionnez d'abord une séance dans le tableau.");return}
+ if(!confirm(`Supprimer définitivement « ${p.nom} » de la bibliothèque ?`))return;mu.prog=mu.prog.filter(x=>x.id!=p.id);muSel=null;muSave();render()}
+// Minuteur plein écran
+const muAudio=()=>muAudio.a||(muAudio.a=new (window.AudioContext||window.webkitAudioContext)());
+function muBip(n=1){try{const A=muAudio();for(let k=0;k<n;k++){const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+k*.14;o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+.1)}}catch(e){}}
+function muLaunch(){let ex;try{ex=muData()}catch(e){alert(e.message);return}
+ muSave();try{muAudio().resume()}catch(e){}
+ MT={ex,i:0,s:1,ph:"travail",rest:ex[0].travail,fait:0,total:ex.reduce((a,x)=>a+muDur(x),0),paused:false,on:true,id:null};
+ const d=document.createElement("div");d.id="mu_ov";d.style.cssText="position:fixed;inset:0;background:#F1F3F5;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center";
+ d.innerHTML=`<div id="mt_n" style="font-size:26px;font-weight:bold;color:#102A43"></div><div id="mt_p" style="font-size:18px;font-weight:bold"></div><div id="mt_t" style="font-size:84px;font-weight:bold;color:#102A43"></div>
+ <div style="width:min(520px,90%);height:26px;background:#DDD;border-radius:13px;overflow:hidden"><div id="mt_b" style="height:100%;width:0"></div></div><div id="mt_d" style="color:#627D98"></div>
+ <div style="display:flex;gap:10px"><button class="btn" id="mt_pause" style="background:#E8EEF4;color:#102A43" onclick="muPause()">Ⅱ Pause</button><button class="btn" style="background:#FDECEC;color:#B42318" onclick="muStop()">■ Arrêter</button></div>`;
+ document.body.appendChild(d);muShow();MT.id=setTimeout(muTick,1000)}
+function muShow(){const e=MT.ex[MT.i],w=MT.ph=="travail",dur=w?e.travail:e.repos,c=w?"#23834A":"#C65D12";
+ $("#mt_n").textContent=e.nom;$("#mt_p").textContent=(w?"TEMPS DE TRAVAIL":"TEMPS DE REPOS")+`  •  Série ${MT.s}/${e.series}`;$("#mt_p").style.color=c;
+ $("#mt_t").textContent=muFmt(MT.rest);$("#mt_b").style.background=c;$("#mt_b").style.width=Math.max(0,Math.min(100,100*(dur-MT.rest)/Math.max(1,dur)))+"%";
+ $("#mt_d").textContent=`Exercice ${MT.i+1}/${MT.ex.length}  •  Progression séance : ${Math.round(100*MT.fait/Math.max(1,MT.total))} %`}
+function muTick(){if(!MT||!MT.on||MT.paused)return;
+ if(MT.rest>=1&&MT.rest<=5)muBip();
+ const e=MT.ex[MT.i],dur=MT.ph=="travail"?e.travail:e.repos;
+ if(MT.rest>0){MT.rest--;muShow()}
+ if(MT.rest<=0){MT.fait+=dur;muNext();return}
+ MT.id=setTimeout(muTick,1000)}
+function muNext(){const e=MT.ex[MT.i];
+ if(MT.ph=="travail"&&MT.s<e.series&&e.repos>0){MT.ph="repos";MT.rest=e.repos;muShow()}
+ else if(MT.s<e.series){MT.s++;MT.ph="travail";MT.rest=e.travail;muShow()}
+ else{muBip(3);MT.i++;if(MT.i>=MT.ex.length){muEnd();return}MT.s=1;MT.ph="travail";MT.rest=MT.ex[MT.i].travail;muShow()}
+ MT.id=setTimeout(muTick,1000)}
+function muEnd(){MT.on=false;$("#mt_n").textContent="Séance terminée !";$("#mt_p").textContent="BRAVO — TOUS LES EXERCICES SONT TERMINÉS";$("#mt_t").textContent="00:00";
+ $("#mt_b").style.width="100%";$("#mt_d").textContent="Durée prévue : "+muFmt(MT.total)}
+function muPause(){if(!MT||!MT.on)return;MT.paused=!MT.paused;$("#mt_pause").textContent=MT.paused?"▶ Reprendre":"Ⅱ Pause";if(MT.paused)clearTimeout(MT.id);else muTick()}
+function muStop(){if(MT){MT.on=false;clearTimeout(MT.id)}MT=null;const o=$("#mu_ov");if(o)o.remove()}
+
+// ---------- Onglet : Entraînement vélo ----------
+const gi=id=>document.getElementById(id);
+const setT=(id,t)=>{const e=gi(id);if(e)e.textContent=t};
+const ZEV={Z1:["Récupération active",0,55,"#D0D3D4"],Z2:["Endurance",56,75,"#BFE6F5"],Z3:["Tempo",76,90,"#CDE8C8"],Z4:["Seuil lactique",91,105,"#FFF0A6"],Z5:["VO2 Max",106,120,"#F9C28D"],Z6:["Capacité anaérobie",121,150,"#F2AAA5"],Z7:["Neuromusculaire",151,200,"#DCC7EA"]};
+const CAD=range(60,121,5);
+const evB0=()=>({reps:"4",duration:"05:00",zone:"Z4",cadence:"90",recovery_duration:"02:00",recovery_zone:"Z1"});
+const ev=Object.assign({nom:"",date:new Date().toLocaleDateString("fr-FR"),warm:"15:00",recovery:"03:00",cool:"10:00",notes:"",blocks:[evB0()]},store.get("ev",{}));
+if(!Array.isArray(ev.blocks)||!ev.blocks.length)ev.blocks=[evB0()];
+let evLib=store.get("evlib",[]),evSelId=null;
+const evSv=()=>store.set("ev",ev);
+const evFtp=()=>{const f=+store.get("ftp",215);return f>0?f:215};
+function evSec(v){v=String(v==null?"":v).trim();if(!v)return 0;
+ if(v.includes(":")){const p=v.split(":").map(x=>{if(!/^\d+$/.test(x))throw new Error("Temps invalide : "+v);return +x});return p[0]*60+(p[1]||0)}
+ const f=parseFloat(v);if(isNaN(f))throw new Error("Temps invalide : "+v);return Math.floor(f)}
+const evDu=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60);return h?`${h}h${p2(m)}`:`${p2(m)}:${p2(t%60)}`};
+const evZP=z=>{const f=evFtp(),[,lo,hi]=ZEV[z];return z=="Z1"?[0,Math.round(f*.55)]:[Math.round(f*lo/100),Math.round(f*hi/100)]};
+function evCollect(){
+ const blocks=ev.blocks.map(b=>{const c=parseInt(b.cadence);
+  if(!ZEV[b.zone]||!ZEV[b.recovery_zone]||!CAD.includes(c))throw new Error("Vérifiez les zones FTP et les cadences des blocs.");
+  evSec(b.duration);evSec(b.recovery_duration);
+  return {reps:Math.max(1,parseInt(b.reps)||1),duration:b.duration,zone:b.zone,cadence:c,recovery_duration:b.recovery_duration,recovery_zone:b.recovery_zone}});
+ ["warm","recovery","cool"].forEach(k=>evSec(ev[k]));
+ return {nom:ev.nom,date:ev.date,warm:ev.warm,notes:ev.notes,recovery:ev.recovery,cool:ev.cool,blocks}}
+function evSegs(d){const o=[],S=evSec;
+ if(S(d.warm))o.push([S(d.warm),0,55,"Échauffement","#D0D3D4"]);
+ d.blocks.forEach((b,i)=>{const z=ZEV[b.zone];
+  for(let r=0;r<b.reps;r++){o.push([S(b.duration),z[1],z[2],`${b.zone} · ${b.cadence} rpm`,z[3]]);
+   if(r<b.reps-1&&S(b.recovery_duration)){const q=ZEV[b.recovery_zone];o.push([S(b.recovery_duration),q[1],q[2],`Récup. ${b.recovery_zone}`,q[3]])}}
+  if(i<d.blocks.length-1&&S(d.recovery))o.push([S(d.recovery),0,55,"Récupération entre blocs","#D0D3D4"])});
+ if(S(d.cool))o.push([S(d.cool),0,55,"Retour au calme","#D0D3D4"]);return o}
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),toH=a=>"#"+a.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+const evBl=h=>toH(hx(h).map(v=>v+(255-v)*.72)),evDk=h=>toH(hx(h).map(v=>v*.72));
+function evChart(sg){const W=900,H=200,l=58,r=W-16,t=14,b=H-30,ftp=evFtp(),tot=sg.reduce((a,x)=>a+x[0],0);
+ const mw=Math.max(50,Math.round(ftp*2)),st=Math.max(25,Math.round(mw/5/25)*25);
+ let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:620px;background:#FBFCFD" font-family="Arial">`;
+ for(let w=0;w<=mw;w+=st){const y=b-w/mw*(b-t);g+=`<line x1="${l}" x2="${r}" y1="${y}" y2="${y}" stroke="#E2E8F0"/><text x="${l-7}" y="${y+3}" text-anchor="end" font-size="10" fill="#627D98">${w} W</text>`}
+ if(tot<=0)return g+`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#627D98">Renseigner les durées pour afficher le graphique</text></svg>`;
+ let el=0;sg.forEach(([d,lo,hi,lab,c])=>{const x1=l+el/tot*(r-l);el+=d;const x2=Math.max(x1+1,l+el/tot*(r-l)),
+  yt=b-Math.min(mw,hi*ftp/100)/mw*(b-t),yl=b-Math.min(mw,lo*ftp/100)/mw*(b-t);
+  g+=`<rect x="${x1}" y="${yt}" width="${x2-x1}" height="${b-yt}" fill="${evBl(c)}" stroke="#fff"/>`;
+  if(hi>lo)g+=`<rect x="${x1}" y="${yt}" width="${x2-x1}" height="${yl-yt}" fill="${evDk(c)}"/>`;
+  if(x2-x1>42)g+=`<text x="${(x1+x2)/2}" y="${Math.max(t+8,yt-4)}" text-anchor="middle" font-size="9" fill="#172B4D">${esc(lab)}</text>`});
+ return g+`<line x1="${l}" x2="${r}" y1="${b}" y2="${b}" stroke="#102A43"/><text x="${(l+r)/2}" y="${H-8}" text-anchor="middle" font-size="11" font-weight="bold" fill="#102A43">Durée totale : ${evDu(tot)}</text></svg>`}
+function evOut(){const el=gi("ev_out");if(!el)return;setT("ev_ftp",`FTP de référence : ${evFtp().toFixed(0)} W`);
+ let d,sg;try{d=evCollect();sg=evSegs(d)}catch(e){el.innerHTML=`<div class="err">${esc(e.message||"Vérifiez les temps saisis (mm:ss).")}</div>`;return}
+ const rows=[];let o=0;const add=(lab,du,z,cad)=>{if(evSec(du)<=0)return;o++;const[lo,hi]=evZP(z);rows.push([o,lab,du,z,`${lo}–${hi} W`,cad])};
+ add("Échauffement",d.warm,"Z1","85 tr/min");
+ d.blocks.forEach((b,i)=>{for(let r=0;r<b.reps;r++){add(`Bloc ${i+1} · Fractionné ${r+1}/${b.reps}`,b.duration,b.zone,`${b.cadence} tr/min`);
+  if(r<b.reps-1)add(`Bloc ${i+1} · Récupération ${r+1}/${b.reps-1}`,b.recovery_duration,b.recovery_zone,"85 tr/min")}
+  if(i<d.blocks.length-1)add(`Récupération avant bloc ${i+2}`,d.recovery,"Z1","85 tr/min")});
+ add("Retour au calme",d.cool,"Z1","Libre");
+ const tot=sg.reduce((a,x)=>a+x[0],0);
+ el.innerHTML=`<div class="pr"><h2>TRI'PERF — Séance vélo</h2><p class="sub"><b>${esc(d.nom||"Entraînement vélo")}</b> — Date : ${esc(d.date)} — FTP de référence : ${evFtp().toFixed(0)} W — Durée totale : ${evDu(tot)}</p></div>
+ <h3>PROFIL DE LA SÉANCE</h3><div class="wrap">${evChart(sg)}</div><h3>DÉROULÉ</h3>`+table(["Ordre","Séquence","Durée","Zone FTP","Puissance cible","Cadence"],rows)+
+ (d.notes.trim()?`<p class="sub" style="white-space:pre-line"><b>Notes :</b> ${esc(d.notes.trim())}</p>`:"")}
+function evM(f,v){ev[f]=v;evSv();evOut()}
+function evBk(i,f,v){ev.blocks[i][f]=v;evSv();evOut()}
+function evAdd(){ev.blocks.push({reps:"4",duration:"03:00",zone:"Z3",cadence:"90",recovery_duration:"02:00",recovery_zone:"Z1"});evSv();render()}
+function evDelB(i){ev.blocks.splice(i,1);evSv();render()}
+function pgEv(){setTimeout(evOut);
+ const sel=(o,v,fn)=>`<select style="width:80px;font-size:14px" onchange="${fn}">${o.map(x=>`<option${x==v?" selected":""}>${x}</option>`).join("")}</select>`;
+ const inp=(v,fn,w)=>`<input type="text" style="width:${w||80}px;font-size:14px" value="${escA(v)}" oninput="${fn}">`;
+ const blk=(b,i)=>`<div class="zone noprint"><b>Bloc ${i+1}</b><span>Répétitions <input type="number" min="1" max="99" style="width:70px;font-size:14px" value="${escA(b.reps)}" onchange="evBk(${i},'reps',this.value)"></span>
+ <span>Durée ${inp(b.duration,`evBk(${i},'duration',this.value)`)}</span><span>Zone FTP ${sel(Object.keys(ZEV),b.zone,`evBk(${i},'zone',this.value)`)}</span>
+ <span>Cadence ${sel(CAD,b.cadence,`evBk(${i},'cadence',this.value)`)} tr/min</span><span>Récup. ${inp(b.recovery_duration,`evBk(${i},'recovery_duration',this.value)`)} ${sel(Object.keys(ZEV),b.recovery_zone,`evBk(${i},'recovery_zone',this.value)`)}</span>
+ <button class="btn" style="margin-left:auto;background:#FCE4E4;color:#8F1D1D" onclick="evDelB(${i})">✕</button></div>`;
+ return `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Entraînement vélo</h2><b id="ev_ftp" style="color:#102A43"></b></div>
+ <div class="zone noprint"><span>Nom de la séance ${inp(ev.nom,"evM('nom',this.value)",200)}</span><span>Date ${inp(ev.date,"evM('date',this.value)",100)}</span>
+ <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" style="background:#E2F0E8;color:#14532D" onclick="evSave()">💾 Sauvegarder</button><button class="btn" style="background:#DCEFFC;color:#102A43" onclick="evIcu()">↗ Intervals.icu</button><button class="btn" style="background:#FCE8D5;color:#7C3E00" onclick="window.print()">📄 Imprimer / PDF</button></span></div>
+ <div id="ev_icu" class="noprint"></div>
+ <div class="zone noprint"><span><b>ÉCHAUFFEMENT</b> ${inp(ev.warm,"evM('warm',this.value)")} <small>Z1 – cadence 85 tr/min</small></span><span><b>RÉCUP. ENTRE BLOCS</b> ${inp(ev.recovery,"evM('recovery',this.value)")} <small>Z1 – 85 tr/min</small></span>
+ <span><b>RETOUR AU CALME</b> ${inp(ev.cool,"evM('cool',this.value)")} <small>Z1 – cadence libre</small></span>
+ <span style="flex:1;min-width:240px"><b>NOTES</b><br><textarea style="width:100%;height:60px" oninput="evM('notes',this.value)">${esc(ev.notes)}</textarea></span></div>
+ <div class="saisie noprint" style="justify-content:space-between"><h3 style="margin:0">FRACTIONNÉS</h3><button class="btn" onclick="evAdd()">＋ Ajouter un bloc</button></div>`+
+ ev.blocks.map(blk).join("")+`<div id="ev_out"></div>`}
+function evIcu(){let d;try{d=evCollect()}catch(e){alert(e.message);return}
+ const f=evFtp(),S=evSec,h=Math.round(f*.5),L=["Warmup",`- ${evDu(S(d.warm))} 50% ${h}w 85rpm`];
+ d.blocks.forEach((b,i)=>{const[lo,hi]=evZP(b.zone),m=Math.round((lo+hi)/2),[rl,rh]=evZP(b.recovery_zone),rm=Math.round((rl+rh)/2);
+  L.push("",`Bloc ${i+1} — ${b.zone} (${ZEV[b.zone][0]}) / récupération ${b.recovery_zone}`);
+  if(b.reps>1)L.push(`${b.reps-1}x ${b.zone} / ${b.recovery_zone}`,`- ${evDu(S(b.duration))} ${m}w ${b.cadence}rpm`,`- ${evDu(S(b.recovery_duration))} ${rm}w 85rpm`);
+  L.push(`- ${evDu(S(b.duration))} ${m}w ${b.cadence}rpm`);
+  if(i<d.blocks.length-1)L.push(`- ${evDu(S(d.recovery))} ${h}w 85rpm`)});
+ L.push("","Cooldown",`- ${evDu(S(d.cool))} ${h}w 85rpm`);
+ gi("ev_icu").innerHTML=`<h3>Workout Builder · FTP de référence : ${f.toFixed(0)} W</h3><p class="sub">Copiez le contenu ci-dessous dans le Workout Builder d'Intervals.icu.</p>
+ <textarea id="ev_ta" readonly style="width:100%;height:240px;font-family:monospace">${esc(L.join("\n"))}</textarea>
+ <div class="saisie"><button class="btn" onclick="navigator.clipboard.writeText(gi('ev_ta').value).then(()=>alert('Plan copié dans le presse-papiers.'))">📋 Copier le plan</button><button class="btn" style="background:#6B7785" onclick="gi('ev_icu').innerHTML=''">Fermer</button></div>`}
+function evSave(){let d;try{d=evCollect()}catch(e){alert(e.message);return}
+ if(!(d.nom||"").trim()){alert("Saisissez un nom de séance.");return}
+ const n=new Date();d.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ d.date_enregistrement=`${p2(n.getDate())}/${p2(n.getMonth()+1)}/${n.getFullYear()} ${p2(n.getHours())}:${p2(n.getMinutes())}`;
+ evLib.push(d);store.set("evlib",evLib);alert(`La séance « ${d.nom} » a été enregistrée.`)}
+function pgEvLib(){
+ const it=evLib.find(x=>x.id==evSelId);let det="Sélectionnez une séance pour afficher son détail.";
+ if(it){const L=[it.nom||"Séance",`Date : ${it.date||"—"}`,`Échauffement : ${it.warm||"—"}`,`Notes : ${it.notes||"—"}`,""];
+  (it.blocks||[]).forEach((b,i)=>{L.push(`Bloc ${i+1} : ${b.reps} × ${b.duration} · ${b.zone} · ${b.cadence} tr/min`);if(+b.reps>1)L.push(`  Récupération entre répétitions : ${b.recovery_duration||"02:00"} · ${b.recovery_zone||"Z1"}`)});
+  L.push("",`Récupération : ${it.recovery||"—"}`,`Retour au calme : ${it.cool||"—"}`);det=L.join("\n")}
+ const rows=evLib.map(x=>`<tr onclick="evSelId='${x.id}';render()" style="cursor:pointer;${x.id==evSelId?"outline:2px solid #F59E0B;outline-offset:-2px":""}"><td class="l">${esc(x.nom||"Séance")}</td><td>${(x.blocks||[]).length}</td><td>${esc(x.date_enregistrement||"")}</td></tr>`).join("");
+ return `<h2>Bibliothèque des entraînements vélo</h2>
+ <div class="saisie"><button class="btn" style="background:#DCEFFC;color:#102A43" onclick="evLoad()">↗ Charger dans l'entraînement</button><button class="btn" style="background:#B42318" onclick="evRm()">✕ Supprimer</button></div>
+ <div class="wrap"><table><thead><tr><th>Nom de la séance</th><th>Blocs</th><th>Enregistrée le</th></tr></thead><tbody>${rows||`<tr><td colspan="3">Aucune séance enregistrée.</td></tr>`}</tbody></table></div>
+ <h3>DÉTAIL DE LA SÉANCE</h3><pre style="background:#F7FAFC;padding:10px;white-space:pre-wrap;font-family:inherit">${esc(det)}</pre>`}
+function evLoad(){const it=evLib.find(x=>x.id==evSelId);if(!it){alert("Sélectionnez une séance à charger.");return}
+ Object.assign(ev,{nom:it.nom||"",date:it.date||new Date().toLocaleDateString("fr-FR"),warm:it.warm||"15:00",recovery:it.recovery||"03:00",cool:it.cool||"10:00",notes:it.notes||"",
+  blocks:(it.blocks||[]).map(b=>({reps:String(b.reps),duration:b.duration,zone:b.zone,cadence:String(b.cadence),recovery_duration:b.recovery_duration||"02:00",recovery_zone:b.recovery_zone||"Z1"}))});
+ evSv();curT="Entraînement";render()}
+function evRm(){const it=evLib.find(x=>x.id==evSelId);if(!it){alert("Sélectionnez une séance.");return}
+ if(!confirm(`Supprimer « ${it.nom} » ?`))return;evLib=evLib.filter(x=>x.id!=it.id);evSelId=null;store.set("evlib",evLib);render()}
+
+// ---------- Onglet : Vameval ----------
+const VR=35,VS=(400-2*Math.PI*VR)/2;
+function vmGeo(){const w=800,h=330;let r=Math.max(Math.min((h-65)/2,(w-100)/(2+Math.PI)),65),st=r*VS/VR;const tw=st+2*r;
+ if(tw>w-60){const f=(w-60)/tw;r*=f;st*=f}const cx=w/2,cy=h/2+5;return{w,h,r,st,cx,cy,xl:cx-st/2,xr:cx+st/2,lane:Math.max(24,Math.min(34,r*.22))}}
+const VG=vmGeo();
+function vmPt(d,off){const G=VG,sc=G.r/VR,half=VS/2,rr=G.r-off,arc=Math.PI*VR;d=((d%400)+400)%400;
+ if(d<=half)return[G.xl+G.st/2+d*sc,G.cy-G.r+off];d-=half;
+ if(d<=arc){const a=-Math.PI/2+d/VR;return[G.xr+rr*Math.cos(a),G.cy+rr*Math.sin(a)]}d-=arc;
+ if(d<=VS)return[G.xr-d*sc,G.cy+G.r-off];d-=VS;
+ if(d<=arc){const a=Math.PI/2+d/VR;return[G.xl+rr*Math.cos(a),G.cy+rr*Math.sin(a)]}d-=arc;
+ return[G.xl+d*sc,G.cy-G.r+off]}
+const vmSS=t=>{if(t<180)return[8,1];const e=Math.floor((t-180)/60);return[8.5+.5*e,2+e]};
+function vmDist(t){t=Math.max(0,t);if(t<=180)return t*8/3.6;let d=180*8/3.6;const rem=t-180,fm=Math.floor(rem/60);
+ for(let i=0;i<fm;i++)d+=(8.5+.5*i)*60/3.6;return d+(8.5+.5*fm)*(rem-fm*60)/3.6}
+const vmF=t=>{const n=Math.max(0,Math.floor(t));return p2(Math.floor(n/60))+":"+p2(n%60)};
+let VM={run:false,t0:0,el:0,last:0,n:0,res:[],id:null,tid:null},VH=store.get("vamhist",[]),VMsel=null;
+const vmSaveH=()=>store.set("vamhist",VH);
+function vmTrack(){const{xl,xr,cy,r,lane,w,h,cx}=VG,ir=r-lane/2,cols=["#E53935","#FBC02D","#43A047","#1E88E5"];
+ const lp=q=>`M${xl} ${cy-q}H${xr}A${q} ${q} 0 0 1 ${xr} ${cy+q}H${xl}A${q} ${q} 0 0 1 ${xl} ${cy-q}Z`;
+ let g=`<svg viewBox="0 0 ${w} ${h}" style="width:100%;background:#E8EEF2;border-radius:6px"><rect x="${xl}" y="${cy-ir}" width="${xr-xl}" height="${2*ir}" fill="#4C9A50"/>
+ <circle cx="${xl}" cy="${cy}" r="${ir}" fill="#4C9A50"/><circle cx="${xr}" cy="${cy}" r="${ir}" fill="#4C9A50"/>
+ <path d="${lp(r)}" fill="none" stroke="#D94A43" stroke-width="${lane}"/><path d="${lp(r-lane/2)}" fill="none" stroke="#fff" stroke-width="2"/><path d="${lp(r+lane/2)}" fill="none" stroke="#fff" stroke-width="2"/>`;
+ for(let i=0;i<20;i++){const[x,y]=vmPt(i*20,lane/2-2);g+=`<circle cx="${x}" cy="${y}" r="4" fill="${cols[i%4]}" stroke="#fff"/>`}
+ return g+`<text id="vm_cs" x="${cx}" y="${cy+6}" text-anchor="middle" font-size="52" font-weight="bold" fill="#fff">8,0</text><text id="vm_cg" x="${cx}" y="${cy+34}" text-anchor="middle" font-size="16" fill="#E8F5E9">km/h  •  PALIER 1</text><circle id="vm_run" r="7" fill="#F59E0B" stroke="#102A43" stroke-width="2"/></svg>`}
+function pgVam(){setTimeout(vmInit);
+ const cell=(l,id,v)=>`<div style="flex:1;text-align:center"><div style="font-size:11px;color:#B8C7D6">${l}</div><div id="${id}" style="font-size:26px">${v}</div></div>`;
+ return `<h2>TEST VAMEVAL</h2><p class="sub">8,0 km/h pendant 3 minutes, puis +0,5 km/h toutes les minutes. Un bip accompagne chaque passage sur un plot tous les 20 mètres.</p>
+ <div class="noprint"><h3>1. TEST — PISTE ET COMMANDES</h3>${vmTrack()}
+ <div class="total" style="display:flex;margin:8px 0;padding:8px">${cell("VITESSE","vm_sp","8,0 km/h")}${cell("PALIER","vm_st","Palier 1")}${cell("TEMPS ÉCOULÉ","vm_tm","00:00")}</div>
+ <div class="saisie"><button class="btn" id="vm_b1" style="background:#16803C" onclick="vmStart()">▶ Démarrer</button><button class="btn" id="vm_b2" style="background:#C0392B" onclick="vmStop()">■ Stop</button>
+ <button class="btn" id="vm_b3" style="background:#D62828" onclick="vmRec()">🏁 VMA — Enregistrer le coureur</button></div><p class="sub"><i>VMA enregistre un coureur sans interrompre le test.</i></p></div>
+ <h3>2. RÉSULTATS DES COUREURS</h3><p class="sub"><i>Modifiez le nom dans le tableau. Chaque appui sur VMA ajoute un coureur.</i></p><div id="vm_res"></div>
+ <h3>ANALYSE DU TEST — VMA EN FONCTION DU TEMPS</h3><div id="vm_an" class="wrap"></div>
+ <h3>3. HISTORIQUE DES ÉPREUVES</h3><p class="sub"><i>Les tests terminés sont conservés dans ce navigateur. Le bouton Stop clôture l'épreuve et archive les résultats.</i></p><div id="vm_hist"></div><div id="vm_det"></div>
+ <div class="saisie noprint"><button class="btn" style="background:#B42318" onclick="vmDel()">🗑 Supprimer le test sélectionné</button><button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>`}
+function vmInit(){const a=gi("vm_b1");if(!a)return;a.disabled=VM.run;gi("vm_b2").disabled=!VM.run;gi("vm_b3").disabled=!VM.run;vmRes();vmAn();vmHist()}
+function vmStart(){if(VM.run)return;try{muAudio().resume()}catch(e){}
+ VM.res=[];VM.tid=null;VM.n=0;VM.el=0;VM.last=0;VM.t0=performance.now();VM.run=true;muBip(3);vmInit();vmTick()}
+function vmTick(){if(!VM.run)return;VM.el=(performance.now()-VM.t0)/1000;const d=vmDist(VM.el),ps=Math.floor(d/20);
+ if(ps>VM.last){muBip();VM.last=ps}
+ const[sp,st]=vmSS(VM.el),sv=fr(sp,1);setT("vm_sp",sv+" km/h");setT("vm_st","Palier "+st);setT("vm_tm",vmF(VM.el));setT("vm_cs",sv);setT("vm_cg","km/h  •  PALIER "+st);
+ const m=gi("vm_run");if(m){const[x,y]=vmPt(d%400,0);m.setAttribute("cx",x);m.setAttribute("cy",y)}
+ VM.id=setTimeout(vmTick,40)}
+function vmStop(){if(!VM.run)return;VM.el=(performance.now()-VM.t0)/1000;VM.run=false;clearTimeout(VM.id);
+ if(VM.res.length){const n=new Date(),t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+  date:`${p2(n.getDate())}/${p2(n.getMonth()+1)}/${n.getFullYear()} ${p2(n.getHours())}:${p2(n.getMinutes())}:${p2(n.getSeconds())}`,
+  duration_seconds:+VM.el.toFixed(2),duration:vmF(VM.el),runners:VM.res.map(r=>({...r}))};VH.unshift(t);VM.tid=t.id;vmSaveH()}
+ vmInit()}
+function vmRec(){if(!VM.run)return;const el=(performance.now()-VM.t0)/1000,[sp,st]=vmSS(el);VM.n++;
+ VM.res.push({name:`Coureur ${VM.n}`,stage:st,time_seconds:+el.toFixed(2),time:vmF(el),vma:sp});vmRes();vmAn()}
+function vmName(i,v){const r=VM.res[i];if(!r)return;r.name=v.trim()||r.name;
+ if(VM.tid){const t=VH.find(x=>x.id==VM.tid);if(t&&t.runners[i]){t.runners[i].name=r.name;vmSaveH();vmHist()}}}
+function vmRes(){const e=gi("vm_res");if(!e)return;
+ e.innerHTML=`<div class="wrap"><table><thead><tr><th>Nom du coureur</th><th>N° du palier</th><th>Temps de course</th><th>Vitesse (VMA)</th></tr></thead><tbody>${
+ VM.res.map((r,i)=>`<tr><td><input type="text" style="width:180px;font-size:14px;font-weight:normal" value="${escA(r.name)}" onchange="vmName(${i},this.value)"></td><td>${r.stage}</td><td>${r.time}</td><td style="color:#D00000;font-weight:bold">${fr(r.vma,1)} km/h</td></tr>`).join("")||`<tr><td colspan="4">Aucun coureur enregistré.</td></tr>`}</tbody></table></div>`}
+function vmAn(){const e=gi("vm_an");if(!e)return;const P=VM.res.map(r=>[r.time_seconds,r.vma]),W=800,H=270,l=64,r=W-24,t=18,b=H-48;
+ let mt=Math.max(...P.map(p=>p[0]),720);mt=Math.max(120,Math.ceil(mt/120)*120);
+ const mn=Math.min(...P.map(p=>p[1]),8),mx=Math.max(...P.map(p=>p[1]),12);let y0=Math.max(0,Math.floor((mn-.5)*2)/2),y1=Math.ceil((mx+.5)*2)/2;if(y1<=y0)y1=y0+1;
+ const X=v=>l+v/mt*(r-l),Y=v=>b-(v-y0)/(y1-y0)*(b-t);
+ let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:560px;background:#fff" font-family="Arial">`;
+ [...new Set([0,240,...range(360,mt+1,120),mt])].sort((a,c)=>a-c).forEach(v=>{g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${b}" stroke="#E2E8F0"/><text x="${X(v)}" y="${b+16}" text-anchor="middle" font-size="10" fill="#627D98">${vmF(v)}</text>`});
+ for(let v=Math.ceil(y0/.5)*.5;v<=y1+1e-6;v+=.5)g+=`<line x1="${l}" x2="${r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E2E8F0"/><text x="${l-8}" y="${Y(v)+3}" text-anchor="end" font-size="10" fill="#627D98">${fr(v,1)}</text>`;
+ g+=`<path d="M${l} ${t}V${b}H${r}" fill="none" stroke="#829AB1"/><text x="${(l+r)/2}" y="${H-8}" text-anchor="middle" font-size="11" font-weight="bold" fill="#102A43">Temps de course (mm:ss)</text><text x="14" y="${(t+b)/2}" font-size="11" font-weight="bold" fill="#102A43" transform="rotate(-90 14 ${(t+b)/2})" text-anchor="middle">VMA (km/h)</text>`;
+ P.forEach(([tt,v])=>g+=`<circle cx="${X(tt)}" cy="${Y(v)}" r="5" fill="#D00000" stroke="#fff"/><text x="${X(tt)}" y="${Y(v)-9}" text-anchor="middle" font-size="10" font-weight="bold" fill="#102A43">${fr(v,1)}</text>`);
+ if(!P.length)g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" font-style="italic" fill="#829AB1">Les points apparaîtront à chaque enregistrement VMA.</text>`;
+ e.innerHTML=g+"</svg>"}
+function vmHist(){const e=gi("vm_hist");if(!e)return;
+ e.innerHTML=`<div class="wrap"><table><thead><tr><th>Date et heure</th><th>Nombre de coureurs</th><th>Durée du test</th></tr></thead><tbody>${
+ VH.map(t=>`<tr onclick="VMsel='${t.id}';vmHist()" style="cursor:pointer;${t.id==VMsel?"outline:2px solid #F59E0B;outline-offset:-2px":""}"><td>${esc(t.date)}</td><td>${t.runners.length}</td><td>${esc(t.duration)}</td></tr>`).join("")||`<tr><td colspan="3">Aucune épreuve archivée.</td></tr>`}</tbody></table></div>`;
+ const t=VH.find(x=>x.id==VMsel),d=gi("vm_det");
+ d.innerHTML=t?`<h3>Détail de l'épreuve du ${esc(t.date)}</h3>`+table(["Nom du coureur","N° du palier","Temps de course","Vitesse (VMA)"],t.runners.map(r=>[esc(r.name),r.stage,r.time,fr(r.vma,1)+" km/h"])):""}
+function vmDel(){const t=VH.find(x=>x.id==VMsel);if(!t){alert("Sélectionnez d'abord une épreuve à supprimer.");return}
+ if(!confirm("Supprimer définitivement le test sélectionné et ses résultats ?"))return;VH=VH.filter(x=>x.id!=t.id);VMsel=null;vmSaveH();vmHist()}
+
 // ---------- Navigation ----------
 const soon=n=>()=>`<div class="soon"><h2>${n}</h2><p>Cet onglet sera converti dans une prochaine étape.</p></div>`;
 const MENU={
  "🏃 Course à pied":{"Tableau des allures":pgAllures,"Calculateur VMA":pgVMA,"Estimation CAP":pgCAP,"Course":soon("Course")},
- "🚴 Vélo":{"Zone FTP":pgFTP,"PMA":pgPMA,"Course":soon("Course vélo")},
+ "🚴 Vélo":{"Zone FTP":pgFTP,"PMA":pgPMA,"Course":soon("Course vélo"),"Entraînement":pgEv,"Bibliothèque":pgEvLib},
  "🏊 Triathlon":{"Estimation Triathlon":pgTri},
- "💪 Musculation":{"Musculation":soon("Musculation")},
- "🎯 Coach":{"Coach":soon("Coach")},
+ "💪 Musculation":{"Minuteur":pgMuTimer,"Programmes":pgMuProg},
+ "🎯 Coach":{"Coach":soon("Coach"),"Vameval":pgVam},
  "🧰 Outils":{"Outils vélo":soon("Outils vélo")}};
 let curD=store.get("disc",Object.keys(MENU)[0]),curT=null;
 function render(){
