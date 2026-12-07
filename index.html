@@ -1,12 +1,156 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mon site</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRI'PERF – Entraînement, Performance &amp; Progression</title>
+<style>
+:root{--bg:#F1F3F5;--txt:#172B4D;--nav:#102A43;--nav2:#163B5C;--acc:#F59E0B;--card:#fff;--line:#DCE3EA}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--txt)}
+.shell{display:flex;min-height:100vh}
+aside{width:210px;background:var(--nav);color:#B8C7D6;padding:18px 10px;flex-shrink:0}
+aside h1{color:#fff;font-size:18px;margin:0 8px 2px}
+aside small{display:block;font-size:9px;margin:0 8px 18px;letter-spacing:.5px}
+aside button{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:inherit;font-weight:bold;font-size:14px;padding:10px 12px;margin:2px 0;cursor:pointer}
+aside button.on{background:var(--nav2);color:#fff;border-left-color:var(--acc)}
+main{flex:1;padding:14px;min-width:0}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border:0;background:#E8EEF4;padding:9px 16px;font-weight:bold;cursor:pointer;border-radius:6px 6px 0 0;color:var(--txt)}
+.tabs button.on{background:#fff;box-shadow:0 -3px 0 var(--acc) inset}
+.card{background:var(--card);border:1px solid var(--line);padding:18px;border-radius:0 6px 6px 6px}
+h2{font-size:18px;margin:4px 0 12px;text-align:center}
+.saisie{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+input[type=text],input[type=number]{font-size:20px;font-weight:bold;width:110px;text-align:center;padding:6px;border:1px solid #9AA5B1;border-radius:4px}
+.btn{background:#1F4E79;color:#fff;border:0;border-radius:4px;padding:9px 14px;font-weight:bold;cursor:pointer}
+.wrap{overflow-x:auto;margin-bottom:16px}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th{background:#34495E;color:#fff;padding:8px;text-align:center;white-space:nowrap}
+td{padding:7px 8px;text-align:center;border-bottom:1px solid #E4E9EE;white-space:nowrap}
+tbody tr:nth-child(even) td{background:#EAF2F8}
+td.l{text-align:left;white-space:normal}
+.sub{text-align:center;color:#566573;font-size:13px;margin:0 0 10px}
+.err{color:#B42318;text-align:center;min-height:18px;font-size:13px}
+.soon{text-align:center;padding:60px 10px;color:#627D98}
+@media(max-width:700px){.shell{flex-direction:column}aside{width:auto;display:flex;flex-wrap:wrap;gap:2px;padding:8px}aside h1,aside small{display:none}aside button{width:auto;font-size:12px;padding:8px}}
+@media print{aside,.tabs,.saisie .btn,.noprint{display:none!important}main{padding:0}.card{border:0}body{background:#fff}}
+</style>
 </head>
 <body>
-  <h1>Bonjour !</h1>
-  <p>Ma première page.</p>
+<div class="shell">
+<aside id="nav"><h1>TRI'PERF</h1><small>ENTRAÎNEMENT • PERFORMANCE</small></aside>
+<main><div class="tabs" id="tabs"></div><div class="card" id="page"></div></main>
+</div>
+<script>
+// ---------- Données de référence (reprises de config.py) ----------
+const DIST={"5 km":5,"10 km":10,"Semi-marathon":21.0975,"Marathon":42.195};
+const COEF={"Sprint":1.20,"VMA":1.00,"5 km":.90,"10 km":.85,"SV2":[.80,.90],"Semi":.80,"Marathon":.75,"SV1":[.75,.85],"EF":.65};
+const COUL={"5 km":"#D8B4E2","10 km":"#F2A0A0","SV2":"#F6C28B","Semi":"#F5E6A8","Marathon":"#B9DDB8","SV1":"#B8D9F0","EF":"#D9D9D9","VMA":"#E6DDF0","Sprint":"#E2E5E9"};
+const DIST_M=[100,150,200,250,300,350,400,450,500,1000,1500,2000,2500,3000,5000,8000,10000,15000];
+const DUREES=[...range(30,300,30),...range(300,600,60),...range(600,3601,300)];
+const ZONES=[
+["Z1","Récupération active",null,55,"< 55 %","Décrassage, retour au calme, très faible fatigue.","Plusieurs heures (très facile)","#D0D3D4"],
+["Z2","Endurance",56,75,"56 – 75 %","Base aérobie, sorties longues, aisance respiratoire.","Plusieurs heures","#BFE6F5"],
+["Z3","Tempo",76,90,"76 – 90 %","Rythme soutenu, travail musculaire ; 88–90 % : Sweet Spot.","Environ 1 à 3 h selon le niveau","#CDE8C8"],
+["Z4","Seuil lactique",91,105,"91 – 105 %","Effort intense proche de la FTP, cols longs, contre-la-montre.","Environ 20 à 60 min","#FFF0A6"],
+["Z5","VO2 Max",106,120,"106 – 120 %","Intervalles courts et intenses pour la capacité aérobie maximale.","Efforts de 2 à 5 min","#F9C28D"],
+["Z6","Capacité anaérobie",121,150,"121 – 150 %","Efforts très courts et violents, relances, bosses courtes.","Environ 30 s à 2 min","#F2AAA5"],
+["Z7","Neuromusculaire",150,null,"> 150 %","Sprints maximaux de quelques secondes.","Quelques secondes (≈ 5 à 15 s)","#DCC7EA"]];
+function range(a,b,s){const r=[];for(let i=a;i<b;i+=s)r.push(i);return r}
+
+// ---------- Outils ----------
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem("triperf_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+ set(k,v){try{localStorage.setItem("triperf_"+k,JSON.stringify(v))}catch(e){}}};
+const p2=n=>String(n).padStart(2,"0");
+function fT(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h>0?`${p2(h)}:${p2(m)}:${p2(r)}`:`${p2(m)}:${p2(r)}`}
+function fA(sec){sec=Math.round(sec);return `${Math.floor(sec/60)}:${p2(sec%60)}`}
+function fAv(v){return fA(3600/v)}
+const fM=d=>Math.round(d).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ")+" m";
+const num=t=>parseFloat(String(t).trim().replace(",","."));
+const fr=(x,n)=>x.toFixed(n).replace(".",",");
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function table(heads,rows,colors){
+ return `<div class="wrap"><table><thead><tr>${heads.map((h,i)=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${
+ rows.map(r=>`<tr>${r.map((c,i)=>`<td${colors&&colors[i]?` style="background:${colors[i]};color:#263238"`:""}${r.left&&i==r.left?' class="l"':""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+function pct(c){return Array.isArray(c)?`${c[0]*100|0}-${c[1]*100|0} %`:`${Math.round(c*100)} %`}
+
+// ---------- Onglet : Tableau des allures ----------
+function pgAllures(){
+ const rows=[];for(let i=0;i<11;i++){const v=9+i*.5;rows.push([fr(v,1),fAv(v),...Object.values(DIST).map(d=>fT(3600/v*d))])}
+ return `<h2>TABLEAU DES ALLURES DE COURSE</h2><p class="sub">Temps théoriques à vitesse constante selon la distance.</p>
+ <div class="saisie"><button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>`+
+ table(["Vitesse (km/h)","Allure (min/km)","5 km","10 km","Semi-marathon","Marathon"],rows)}
+
+// ---------- Onglet : Calculateur VMA ----------
+function pgVMA(){
+ setTimeout(()=>{$("#vma").addEventListener("input",calcVMA);$("#vma").addEventListener("keydown",e=>{if(e.key=="Enter")calcVMA()});calcVMA()});
+ return `<h2>CALCULATEUR DE PERFORMANCES PAR VMA</h2>
+ <div class="saisie"><b>VMA du coureur :</b><input id="vma" type="text" inputmode="decimal" value="${fr(store.get("vma",14),1)}"><b>km/h</b>
+ <button class="btn" onclick="calcVMA()">Actualiser</button><button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>
+ <div class="err" id="err"></div><div id="res"></div>`}
+function calcVMA(){
+ const vma=num($("#vma").value);
+ if(!(vma>=5&&vma<=30)){$("#err").textContent="Veuillez saisir une VMA numérique comprise entre 5 et 30 km/h.";return}
+ $("#err").textContent="";store.set("vma",vma);
+ const al=[["Allure Sprint",1.2],["Allure VMA",1],["SV1 (Seuil aérobie)",[.75,.85]],["SV2 (Seuil anaérobie)",[.80,.90]],["Endurance fondamentale (EF)",.65]];
+ const rA=al.map(([n,c])=>{
+  if(!Array.isArray(c)){const v=vma*c;return [n,pct(c),fr(v,2),fAv(v)]}
+  const[lo,hi]=c;return [n,`${lo*100|0} à ${hi*100|0} %`,`${fr(vma*lo,2)} à ${fr(vma*hi,2)}`,`${fAv(vma*hi)} à ${fAv(vma*lo)}`]});
+ const cols=Object.keys(COEF);
+ const rT=DIST_M.map(d=>[fM(d),...cols.map(k=>{const c=COEF[k];return Array.isArray(c)?`${fT(d*3.6/(vma*c[1]))} – ${fT(d*3.6/(vma*c[0]))}`:fT(d*3.6/(vma*c))})]);
+ const rD=DUREES.map(t=>[fT(t),...cols.map(k=>{const c=COEF[k];return Array.isArray(c)?`${fM(vma*c[0]*t/3.6)} – ${fM(vma*c[1]*t/3.6)}`:fM(vma*c*t/3.6)})]);
+ const heads=["",...cols.map(k=>`${k}<br><small>${pct(COEF[k])} VMA</small>`)];
+ const colors=[null,...cols.map(k=>COUL[k])];
+ $("#res").innerHTML=`<h3>ALLURES D'ENTRAÎNEMENT</h3>`+table(["Type d'allure","% VMA","Vitesse (km/h)","Allure (min/km)"],rA)+
+ `<h3>TEMPS SELON LE % DE VMA</h3>`+table(["Distance",...heads.slice(1)],rT,colors)+
+ `<h3>DISTANCE SELON LE % DE VMA</h3>`+table(["Durée",...heads.slice(1)],rD,colors)}
+
+// ---------- Onglet : Zones FTP ----------
+function pgFTP(){
+ setTimeout(()=>{$("#ftp").addEventListener("input",calcFTP);calcFTP()});
+ return `<h2>ZONES DE PUISSANCE – FTP CYCLISME</h2>
+ <p class="sub">Saisissez votre FTP (Functional Threshold Power) pour calculer les plages de puissance de chaque zone.</p>
+ <div class="saisie"><b>Votre FTP :</b><input id="ftp" type="text" inputmode="decimal" value="${fr(store.get("ftp",215),0)}"><b>watts</b>
+ <button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div><div class="err" id="err"></div><div id="res"></div>`}
+function calcFTP(){
+ const ftp=num($("#ftp").value);
+ if(!(ftp>=1&&ftp<=2000)){$("#err").textContent="Veuillez saisir une FTP comprise entre 1 et 2000 W.";return}
+ $("#err").textContent="";store.set("ftp",ftp);
+ const sg=n=>(n>=0?"+":"")+n;
+ const rows=ZONES.map(([z,nom,mn,mx,pc,obj,dur])=>{
+  const a=mn!==null?Math.ceil(ftp*mn/100):null,b=mx!==null?Math.floor(ftp*mx/100):null;
+  let pu,ec;
+  if(a===null){pu=`≤ ${b} W`;ec=`≤ ${sg(b-ftp)} W`}
+  else if(b===null){const t=Math.floor(ftp*1.5);pu=`> ${t} W`;ec=`> ${sg(t-ftp)} W`}
+  else{pu=`${a}–${b} W`;ec=`${sg(a-ftp)} à ${sg(b-ftp)} W`}
+  const r=[z,nom,pc,pu,ec,obj,dur];return r});
+ const h=["Zone","Nom","% FTP","Puissance cible","Écart vs FTP","Objectif","Durée"];
+ $("#res").innerHTML=`<div class="wrap"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${
+ rows.map((r,i)=>`<tr>${r.map((c,j)=>`<td style="background:${ZONES[i][7]};color:#202020"${j>4?' class="l"':""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+ <p class="sub">Les puissances sont arrondies au watt. Les plages suivent les pourcentages indiqués.</p>`}
+
+// ---------- Navigation ----------
+const soon=n=>()=>`<div class="soon"><h2>${n}</h2><p>Cet onglet sera converti dans une prochaine étape.</p></div>`;
+const MENU={
+ "🏃 Course à pied":{"Tableau des allures":pgAllures,"Calculateur VMA":pgVMA,"Estimation CAP":soon("Estimation CAP"),"Course":soon("Course")},
+ "🚴 Vélo":{"Zone FTP":pgFTP,"PMA":soon("PMA"),"Course":soon("Course vélo")},
+ "🏊 Triathlon":{"Estimation Triathlon":soon("Estimation Triathlon")},
+ "💪 Musculation":{"Musculation":soon("Musculation")},
+ "🎯 Coach":{"Coach":soon("Coach")},
+ "🧰 Outils":{"Outils vélo":soon("Outils vélo")}};
+let curD=store.get("disc",Object.keys(MENU)[0]),curT=null;
+function render(){
+ if(!MENU[curD])curD=Object.keys(MENU)[0];
+ $("#nav").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.d==curD));
+ const tabs=Object.keys(MENU[curD]);if(!tabs.includes(curT))curT=tabs[0];
+ $("#tabs").innerHTML=tabs.map(t=>`<button class="${t==curT?"on":""}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+ $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{curT=b.dataset.t;render()});
+ $("#page").innerHTML=MENU[curD][curT]();
+}
+Object.keys(MENU).forEach(d=>{const b=document.createElement("button");b.textContent=d;b.dataset.d=d;
+ b.onclick=()=>{curD=d;curT=null;store.set("disc",d);render()};$("#nav").appendChild(b)});
+render();
+</script>
 </body>
 </html>
