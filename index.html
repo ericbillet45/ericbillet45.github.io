@@ -957,7 +957,7 @@ function semChart(d){const sg=semSeg(d),W=900,H=210,l=48,r=W-14,t=16,b=H-30,tot=
   else g+=`<rect x="${x1}" y="${Y(hi(x))}" width="${w}" height="3" fill="${evDk(x.col)}"/>`;
   if(w>40)g+=`<text x="${(x1+x2)/2}" y="${Math.max(t+8,Y(hi(x))-4)}" text-anchor="middle" font-size="9" fill="#172B4D">${esc(x.lab)}</text>`});
  return g+`<line x1="${l}" x2="${r}" y1="${b}" y2="${b}" stroke="#102A43"/><text x="${(l+r)/2}" y="${H-8}" text-anchor="middle" font-size="11" font-weight="bold" fill="#102A43">Durée totale : ${semFd(tot)} • intensité en % de VMA</text></svg>`}
-function semUpd(i){const el=gi("sem_ch"+i);if(!el)return;try{const d=semData(i);setT("sem_tot"+i,"Durée estimée : "+semFd(d.total));el.innerHTML=semChart(d)}catch(e){setT("sem_tot"+i,"Durée estimée : vérifiez les temps saisis");el.innerHTML=""}}
+function semUpd(i){const el=gi("sem_ch"+i);if(!el)return;try{const d=semData(i);setT("sem_tot"+i,"Durée estimée : "+semFd(d.total));el.innerHTML=semChart(d)}catch(e){setT("sem_tot"+i,"Durée estimée : vérifiez les temps saisis");el.innerHTML=""}semWebShow(i)}
 function semF(i,f,v){sem[i][f]=v;semSv();semUpd(i)}
 function semBk(i,j,f,v,re){sem[i].blocks[j][f]=v;semSv();if(re)coOut();else semUpd(i)}
 function semAdd(i){sem[i].blocks.push(semB());semSv();coOut()}
@@ -971,12 +971,12 @@ function semCard(i){const s=sem[i],inp=(v,fn,w,t)=>`<input type="${t||"text"}" s
  <div class="zone"><span>Échauffement ${inp(s.warm,`semF(${i},'warm',this.value)`)}</span><span>Récup. entre blocs ${inp(s.recovery,`semF(${i},'recovery',this.value)`)}</span><span>Retour au calme ${inp(s.cool,`semF(${i},'cool',this.value)`)}</span></div>
  ${s.blocks.map(blk).join("")}<div class="saisie noprint" style="justify-content:space-between"><button class="btn" onclick="semAdd(${i})">＋ Ajouter un fractionné</button><b id="sem_tot${i}" style="color:#102A43"></b></div>
  <div class="wrap" id="sem_ch${i}"></div>
- <div class="saisie noprint" style="justify-content:flex-start"><button class="btn" style="background:#DCEFFC;color:#102A43" onclick="semIcu(${i})">↗ Intervals.icu</button><button class="btn" style="background:#BFE8CC;color:#123B25" onclick="semGrp(${i})">👥 Générer pour le groupe</button><button class="btn" style="background:#E2F0E8;color:#14532D" onclick="semLib(${i})">💾 Enregistrer en bibliothèque</button>
+ <div class="saisie noprint" style="justify-content:flex-start"><button class="btn" style="background:#DCEFFC;color:#102A43" onclick="semIcu(${i})">↗ Intervals.icu</button><button class="btn" style="background:#BFE8CC;color:#123B25" onclick="semGrp(${i})">👥 Générer pour le groupe</button><button class="btn" style="background:#FDE8C8;color:#7C3E00" onclick="semWeb(${i})">🌐 Export Web</button><button class="btn" style="background:#E2F0E8;color:#14532D" onclick="semLib(${i})">💾 Enregistrer en bibliothèque</button>
  <select id="sem_lib${i}" style="font-size:14px;padding:7px"><option value="">Charger depuis la bibliothèque…</option>${bibT.map(x=>`<option value="${x.id}">${esc(x.nom)}</option>`).join("")}</select><button class="btn" style="background:#E8EEF4;color:#102A43" onclick="semLoad(${i},gi('sem_lib${i}').value)">Charger</button></div>
- <div id="sem_x${i}"></div></div>`}
+ <div id="sem_w${i}"></div><div id="sem_x${i}"></div></div>`}
 function coPSem(){setTimeout(()=>sem.forEach((_,i)=>semUpd(i)));
  return `<div class="saisie" style="justify-content:space-between"><h2 style="margin:0">Séances hebdomadaires</h2><button class="btn noprint" onclick="semWeek()">📄 Exporter la semaine en PDF</button></div>
- <p class="sub">Préparez trois séances, déclinez-les par VMA pour le groupe, exportez-les vers Intervals.icu ou conservez-les dans la bibliothèque. Vos saisies sont mémorisées dans ce navigateur.</p>`+[0,1,2].map(semCard).join("")}
+ <p class="sub">Préparez trois séances, déclinez-les par VMA pour le groupe, exportez-les vers Intervals.icu ou conservez-les dans la bibliothèque. Vos saisies sont mémorisées dans ce navigateur.</p>`+semGhPanel()+[0,1,2].map(semCard).join("")}
 function semIcu(i){let d;try{d=semData(i)}catch(e){alert(e.message);return}const vma=+store.get("vma",14);
  if(!(vma>0)){alert("La VMA de référence n'est pas renseignée. Saisissez-la dans l'onglet Calculateur VMA (Course à pied).");return}
  const ef=COEF.EF,A=p=>semAi(vma,p),L=[];
@@ -1031,6 +1031,77 @@ function coPBib(){const it=bibT.find(x=>x.id==bibSel);let det="Sélectionnez une
  <div class="saisie">${[1,2,3].map(n=>`<button class="btn" style="background:#DCEFFC;color:#102A43" onclick="semLoad(${n-1},bibSel)">→ Séance ${n}</button>`).join("")}<button class="btn" style="background:#B42318" onclick="bibRm()">✕ Supprimer</button></div>
  <div class="wrap"><table><thead><tr><th>Nom de la séance</th><th>Date de la séance</th><th>Blocs</th><th>Enregistrée le</th></tr></thead><tbody>${rows||`<tr><td colspan="4">Aucune séance enregistrée.</td></tr>`}</tbody></table></div>
  <h3>DÉTAIL DE LA SÉANCE</h3><pre style="background:#F7FAFC;padding:10px;white-space:pre-wrap;font-family:inherit">${esc(det)}</pre>`}
+
+// ---------- Séances hebdo : Export Web (page HTML publique à la racine du site) ----------
+let semGh=Object.assign({owner:"",repo:"",branch:"",token:"",keep:false},store.get("semgh",{})),semWebL=store.get("semweb",{});
+const semGhSave=()=>store.set("semgh",{owner:semGh.owner,repo:semGh.repo,branch:semGh.branch,keep:semGh.keep,token:semGh.keep?semGh.token:""});
+const semWebSv=()=>store.set("semweb",semWebL);
+function semGhS(k,v){semGh[k]=v.trim();semGhSave()}
+function semGhKeep(b){semGh.keep=b;semGhSave()}
+function semGhCfg(){const c=Object.assign({},semGh),h=location.hostname||"";
+ if(/\.github\.io$/.test(h)){const o=h.split(".")[0],seg=location.pathname.split("/").filter(Boolean)[0],proj=seg&&!/\.html?$/.test(seg)?seg:"";if(!c.owner)c.owner=o;if(!c.repo)c.repo=proj||o+".github.io"}
+ c.branch=c.branch||"main";return c}
+function semGhPanel(){const c=semGhCfg(),f=(l,k,ph,t)=>`<label class="crf" style="min-width:150px">${l}<input type="${t||"text"}" value="${escA(semGh[k]||"")}" placeholder="${escA(ph||"")}" autocomplete="off" oninput="semGhS('${k}',this.value)"></label>`;
+ return `<details class="noprint" style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold;color:#1F4E79">🌐 Publication web (Export Web) — réglages GitHub</summary>
+ <p class="sub" style="text-align:left">Le bouton « Export Web » crée une page HTML de la séance à la racine du site, accessible à toute personne disposant du lien (sans nom de coureur). Sans jeton, la page est simplement téléchargée pour que vous la déposiez vous-même dans le dépôt.</p>
+ <div class="zone">${f("Propriétaire GitHub","owner",c.owner)}${f("Dépôt","repo",c.repo)}${f("Branche","branch","main")}${f("Jeton d'accès (token)","token","github_pat_…","password")}</div>
+ <label style="font-size:13px"><input type="checkbox" ${semGh.keep?"checked":""} onchange="semGhKeep(this.checked)"> Mémoriser le jeton dans ce navigateur (déconseillé sur un appareil partagé)</label>
+ <p class="sub" style="text-align:left">Créer le jeton : GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → « Generate new token ». Limitez l'accès à <b>ce seul dépôt</b> et donnez la permission <b>Contents : Read and write</b>. Le jeton reste dans votre navigateur ; il n'est jamais écrit dans les pages publiées.</p></details>`}
+const semSlug=t=>String(t||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40);
+const semWebName=(i,d)=>`seance-${d.date||"sans-date"}-${semSlug(d.nom)||"s"+(i+1)}.html`;
+const SEM_WEB_JS="function f(t){t=Math.round(t);var h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?h+'h'+('0'+m).slice(-2):('0'+m).slice(-2)+':'+('0'+s).slice(-2)}"+
+"function a(s){s=Math.round(s);return Math.floor(s/60)+':'+('0'+s%60).slice(-2)+'/km'}"+
+"function r(){var v=parseFloat(document.getElementById('v').value.replace(',','.')),o=document.getElementById('o');if(!(v>=5&&v<=30)){o.innerHTML='<p class=\"e\">Saisissez une VMA entre 5 et 30 km/h.</p>';return}"+
+"var h='<div class=\"wrap\"><table><tr><th>Fractionné</th><th>Zone</th><th>Distance / répétition</th><th>Vitesse</th><th>Allure</th></tr>';"+
+"B.forEach(function(b,i){var vs=v*b.p[0],vf=v*b.p[1],dl=vs*1000*b.d/3600,dh=vf*1000*b.d/3600;"+
+"h+='<tr style=\"background:'+b.c+'66\"><td>'+(i+1)+' : '+b.r+' × '+f(b.d)+'</td><td>'+b.z+'</td><td>'+(Math.abs(dh-dl)<1?Math.round(dl)+' m':Math.round(dl)+'–'+Math.round(dh)+' m')+'</td><td>'+(vs.toFixed(2)==vf.toFixed(2)?vs.toFixed(2):vs.toFixed(2)+'–'+vf.toFixed(2))+' km/h</td><td>'+(Math.abs(3600/vs-3600/vf)<1?a(3600/vf):a(3600/vf)+' à '+a(3600/vs))+'</td></tr>'});"+
+"o.innerHTML=h+'</table></div>'}"+
+"document.getElementById('v').addEventListener('input',r);r();";
+function semWebHtml(i,d){
+ const card=(bg,t)=>`<div class="sc" style="background:${bg}">${t}</div>`,col=b=>COUL[pk(b.pace)]||"#E8EEF4";
+ let cards=card("#E8EEF4",`<b>ÉCHAUFFEMENT : ${semFd(d.warm)}</b>`);
+ d.blocks.forEach((b,bi)=>{cards+=card(col(b),`<b>FRACTIONNÉ ${bi+1} : ${b.reps} répétitions × ${semFd(b.duration)} • ${esc(b.pace)} • ${semPct(b.pct)} VMA</b><br>Récupération entre répétitions : ${semFd(b.recovery)}`);
+  if(bi<d.blocks.length-1&&d.recovery>0)cards+=card("#E8EEF4",`<b>RÉCUPÉRATION ENTRE LES BLOCS : ${semFd(d.recovery)}</b>`)});
+ cards+=card("#E8EEF4",`<b>RETOUR AU CALME : ${semFd(d.cool)}</b>`);
+ const B=JSON.stringify(d.blocks.map(b=>({z:b.pace,r:b.reps,d:b.duration,p:Array.isArray(b.pct)?b.pct:[b.pct,b.pct],c:col(b)}))).replace(/</g,"\\u003c");
+ const css="body{margin:0;background:#F1F3F5;color:#172B4D;font-family:Arial,Helvetica,sans-serif}.w{max-width:980px;margin:0 auto;padding:16px}.br{color:#F59E0B;font-weight:bold;letter-spacing:1px}h1{margin:4px 0;font-size:22px}h2{font-size:16px;margin:18px 0 6px}.m{color:#627D98;margin:2px 0 12px}.sc{border-radius:6px;padding:9px 12px;margin:6px 0;font-size:14px}.wrap{overflow-x:auto;background:#fff;border-radius:6px;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}th{background:#34495E;color:#fff;padding:8px}td{padding:7px;text-align:center;border-bottom:1px solid #E4E9EE}label{font-weight:bold}input{font-size:18px;width:90px;padding:6px;text-align:center}.e{color:#B42318}small{color:#627D98}button{font-size:14px;padding:7px 12px}@media print{input,button,.np{display:none}}";
+ return `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc((d.nom||"Séance")+" — TRI'PERF")}</title><style>${css}</style></head>
+<body><div class="w"><div class="br">TRI'PERF</div><h1>${esc(d.nom||"Séance d'entraînement")}</h1><p class="m">${esc(semDate(d.date))} • Durée estimée : ${semFd(d.total)}</p>${d.notes?`<p class="m"><b>Notes :</b> ${esc(d.notes)}</p>`:""}
+${cards}<div class="wrap">${semChart(d)}</div>
+<h2>Allures personnalisées</h2><p><label>Votre VMA (km/h) <input id="v" type="text" inputmode="decimal" value="14"></label></p><div id="o"></div>
+<p class="np"><button onclick="window.print()">🖨 Imprimer</button></p><p><small>Page générée le ${new Date().toLocaleDateString("fr-FR")} avec TRI'PERF. Les allures sont indicatives.</small></p></div>
+<script>const B=${B};${SEM_WEB_JS}<\/script></body></html>`}
+function semDl(file,html){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));a.download=file;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function ghErr(r){let m="";try{m=(await r.json()).message||""}catch(e){}
+ if(r.status==401)return "jeton refusé (401) : vérifiez qu'il est valide et non expiré.";
+ if(r.status==403||r.status==404)return `accès refusé ou dépôt introuvable (${r.status}) : vérifiez le propriétaire, le dépôt, la branche et que le jeton a la permission « Contents : Read and write » sur ce dépôt.`;
+ if(r.status==422)return "requête refusée (422) : "+m;return `erreur GitHub ${r.status} ${m}`}
+const ghApi=(c,file)=>`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${encodeURIComponent(file)}`;
+const ghH=()=>({Authorization:"Bearer "+semGh.token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
+async function ghSha(c,file){const g=await fetch(ghApi(c,file)+"?ref="+encodeURIComponent(c.branch),{headers:ghH()});if(g.ok)return (await g.json()).sha;if(g.status==404)return null;throw new Error(await ghErr(g))}
+async function ghPut(c,file,html){const sha=await ghSha(c,file),body={message:"TRI'PERF : séance "+file,content:btoa(unescape(encodeURIComponent(html))),branch:c.branch};if(sha)body.sha=sha;
+ const r=await fetch(ghApi(c,file),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},ghH()),body:JSON.stringify(body)});if(!r.ok)throw new Error(await ghErr(r));return r.json()}
+async function ghDel(c,file){const sha=await ghSha(c,file);if(!sha)return;
+ const r=await fetch(ghApi(c,file),{method:"DELETE",headers:Object.assign({"Content-Type":"application/json"},ghH()),body:JSON.stringify({message:"TRI'PERF : retrait de "+file,sha,branch:c.branch})});if(!r.ok)throw new Error(await ghErr(r))}
+function semWebUrl(c,file){return location.protocol.startsWith("http")?new URL(file,location.href).href:(c.owner?`https://${c.owner}.github.io/${c.repo&&c.repo!=c.owner+".github.io"?c.repo+"/":""}${file}`:file)}
+async function semWeb(i){let d;try{d=semData(i)}catch(e){alert(e.message);return}
+ const c=semGhCfg(),file=semWebName(i,d),html=semWebHtml(i,d),sig=JSON.stringify(sem[i]),when=new Date().toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}),url=semWebUrl(c,file);
+ if(!semGh.token){semDl(file,html);semWebL[i]={file,url,pending:true,sig,when};semWebSv();semWebShow(i);return}
+ if(!c.owner||!c.repo){alert("Renseignez le propriétaire et le dépôt GitHub dans « Publication web ».");return}
+ const box=gi("sem_w"+i);if(box)box.innerHTML=`<div class="rbar">Publication en cours…</div>`;
+ try{await ghPut(c,file,html);semWebL[i]={file,url,pending:false,sig,when};semWebSv();semWebShow(i)}catch(e){semWebShow(i);alert("Publication impossible : "+(e.message||e))}}
+async function semWebDel(i){const w=semWebL[i];if(!w)return;const c=semGhCfg();
+ if(!semGh.token){alert(`Pour retirer la page du web, supprimez le fichier « ${w.file} » dans votre dépôt GitHub, ou renseignez un jeton dans « Publication web ».`);return}
+ if(!confirm(`Retirer la page « ${w.file} » du site ? Le lien ne fonctionnera plus.`))return;
+ try{await ghDel(c,w.file);delete semWebL[i];semWebSv();semWebShow(i)}catch(e){alert("Retrait impossible : "+(e.message||e))}}
+function semWebCopy(i){const w=semWebL[i];if(w)navigator.clipboard.writeText(w.url).then(()=>alert("Lien copié."))}
+function semWebShow(i){const el=gi("sem_w"+i);if(!el)return;const w=semWebL[i];if(!w){el.innerHTML="";return}
+ const stale=w.sig!==JSON.stringify(sem[i]);
+ el.innerHTML=`<div class="rbar" style="background:#E8F5EC"><b>🌐 Lien web de la séance :</b> <a href="${escA(w.url)}" target="_blank" rel="noopener" style="word-break:break-all">${esc(w.url)}</a>
+ <button class="btn noprint" style="background:#E8EEF4;color:#102A43;padding:5px 10px" onclick="semWebCopy(${i})">Copier</button>${w.pending?"":` <button class="btn noprint" style="background:#FCE4E4;color:#8F1D1D;padding:5px 10px" onclick="semWebDel(${i})">Retirer du web</button>`}
+ <br><small>${w.pending?"Page téléchargée le "+esc(w.when)+" : déposez le fichier « "+esc(w.file)+" » à la racine de votre dépôt GitHub (Add file → Upload files, puis Commit changes) pour activer ce lien.":"Publiée le "+esc(w.when)+" — le lien est actif 1 à 2 minutes après chaque mise à jour."}</small>
+ ${stale?`<br><b style="color:#B45309">⚠ Séance modifiée depuis le dernier export : cliquez sur « Export Web » pour mettre à jour la page.</b>`:""}</div>`}
 
 // ---------- Navigation ----------
 const soon=n=>()=>`<div class="soon"><h2>${n}</h2><p>Cet onglet sera converti dans une prochaine étape.</p></div>`;
