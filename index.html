@@ -60,6 +60,7 @@ td.l{text-align:left;white-space:normal}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 <div class="shell">
@@ -775,6 +776,147 @@ function icePrint(){const d=ice,v=k=>esc(d[k]||"—");
  try{new QRCode(gi("ice_qr"),{text:"TRI’PERF - CARTE ICE\n"+ICEF.filter(([k])=>d[k]).map(([k])=>k+": "+d[k]).join("\n"),width:68,height:68,correctLevel:QRCode.CorrectLevel.L})}catch(e){}
  document.body.classList.add("iceprint");const end=()=>{document.body.classList.remove("iceprint");el.remove()};window.addEventListener("afterprint",end,{once:true});setTimeout(()=>window.print(),400)}
 
+// ---------- Onglet : Coach (fichier Coach.xlsx lu dans le navigateur, aucune donnée enregistrée) ----------
+let CO=null,coT="obj",coVmaSel=null,coSynN="",coFd="",coFt="",coFn="";
+const coNorm=n=>String(n||"").normalize("NFKD").replace(/[^\x00-\x7F]/g,"").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+const coIso=(y,m,d)=>`${y}-${p2(m)}-${p2(d)}`,coFr=i=>i.split("-").reverse().join("/");
+function coDate(v){if(v==null||v==="")return null;
+ if(typeof v=="number"){if(v>20000&&v<80000){const o=XLSX.SSF.parse_date_code(v);return o?coIso(o.y,o.m,o.d):null}return null}
+ if(v instanceof Date&&!isNaN(v))return coIso(v.getFullYear(),v.getMonth()+1,v.getDate());
+ const t=String(v).trim();let m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);if(m)return coIso(+m[3],+m[2],+m[1]);m=/^(\d{4})-(\d{2})-(\d{2})/.exec(t);return m?coIso(+m[1],+m[2],+m[3]):null}
+function coSecs(v){if(v==null||v==="")return null;if(typeof v=="number")return v<1?Math.round(v*86400):v;
+ const p=String(v).trim().split(":").map(x=>parseFloat(x.replace(",",".")));if(p.some(isNaN))return null;
+ if(p.length==3)return p[0]*3600+p[1]*60+p[2];if(p.length==2)return p[0]*60+p[1];return null}
+const coAl=t=>{if(t==null)return "—";let m=Math.floor(t/60),s=Math.round(t%60);if(s==60){m++;s=0}return `${m}:${p2(s)}/km`};
+const coAv=v=>v<=0?"—":coAl(3600/v);
+function coCle(d){d=String(d||"").toLowerCase().replace(/é/g,"e").replace(/-/g," ").trim();
+ if(d.includes("5")&&(d.includes("km")||d=="5"))return "5 km";if(d.includes("10"))return "10 km";if(d.includes("semi")||d.includes("21"))return "Semi-marathon";if(d.includes("marathon")||d.includes("42"))return "Marathon";return null}
+const coHor=d=>{const v=String(d||"").toLowerCase().replace(/é|è/g,"e");if(v.includes("triathlon l")||["l","format l"].includes(v.trim()))return 140;if(v.includes("marathon"))return 84;return 70};
+const coPred=(vma,cle)=>vma&&cle&&COEF_CAP[cle]?DIST[cle]*3600/(vma*COEF_CAP[cle]):null;
+function coAoa(ws){if(!ws)return null;const r=XLSX.utils.decode_range(ws["!ref"]||"A1");r.s.r=0;r.s.c=0;
+ return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,blankrows:true,range:XLSX.utils.encode_range(r)})}
+function coParse(wb,name){const sh=n=>coAoa(wb.Sheets[n]),C={name,objectifs:[],courses:[],tests:{},dates:[],entr:[],manque:[]};
+ const O=sh("Objectifs");if(!O)C.manque.push("Objectifs");
+ else O.slice(3).forEach(r=>{if(!r||!r[0]||!r[1])return;const d=coDate(r[0]);if(!d)return;C.objectifs.push({date:d,course:String(r[1]).trim(),distance:String(r[2]??"").trim(),noms:String(r[3]??"").split(";").map(x=>x.trim()).filter(Boolean)})});
+ const K=sh("Course");if(!K)C.manque.push("Course");
+ else K.slice(3).forEach(r=>{if(!r||!r[0]||!r[2]||!r[4])return;const d=coDate(r[4]);if(!d)return;const sec=coSecs(r[5]);
+  C.courses.push({nom:`${r[1]??""} ${r[0]}`.trim(),date:d,course:String(r[2]),distance:String(r[3]??""),secs:sec,chrono:sec!=null?`${p2(Math.floor(sec/3600))}:${p2(Math.floor(sec%3600/60))}:${p2(Math.round(sec%60))}`:(r[5]?String(r[5]):"—")})});
+ const S=sh("Suivi");if(!S)C.manque.push("Suivi");
+ else{const cols=[],mc=Math.max(...S.map(r=>r?r.length:0));
+  for(let c=2;c<mc;c++){const d=coDate((S[3]||[])[c]),h=String((S[4]||[])[c]??"").trim().toLowerCase();if(d&&(h.includes("cooper")||h.includes("vma")))cols.push([c,d])}
+  cols.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);C.dates=cols.map(x=>x[1]);
+  S.slice(5).forEach(r=>{if(!r||!r[0])return;const nom=String(r[0]).trim();if(!nom||nom.toUpperCase().startsWith("NOM -"))return;
+   cols.forEach(([c,d])=>{const v=parseFloat(String(r[c]??"").replace(",","."));if(v>0&&v<30)(C.tests[nom]=C.tests[nom]||[]).push([d,v])})});
+  Object.values(C.tests).forEach(a=>a.sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0));
+  C.tests=Object.fromEntries(Object.entries(C.tests).sort((a,b)=>a[0].toLowerCase()<b[0].toLowerCase()?-1:1))}
+ const E=sh("Entrainements");if(!E)C.manque.push("Entrainements");
+ else{const u=new Map();E.slice(3).forEach(r=>{if(!r||!r[0]||!r[1]||!r[2]||!r[3]||r[4]==null||r[4]==="")return;const d=coDate(r[3]);if(!d)return;
+  let a=coSecs(r[4]);if(a==null){a=parseFloat(r[4]);if(isNaN(a))return}
+  const x={nom:`${r[1]} ${r[0]}`.trim(),type:String(r[2]).trim(),date:d,allure:a};u.set([coNorm(x.nom),x.type.toLowerCase(),d,a.toFixed(2)].join("|"),x)});
+  C.entr=[...u.values()].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.type.toLowerCase()<b.type.toLowerCase()?-1:a.type.toLowerCase()>b.type.toLowerCase()?1:a.nom.toLowerCase()<b.nom.toLowerCase()?-1:1);
+  const hist={},prem={};[...C.entr].sort((a,b)=>a.nom.toLowerCase()<b.nom.toLowerCase()?-1:a.nom.toLowerCase()>b.nom.toLowerCase()?1:a.type.toLowerCase()<b.type.toLowerCase()?-1:a.type.toLowerCase()>b.type.toLowerCase()?1:a.date<b.date?-1:1).forEach(x=>{
+   const k=coNorm(x.nom)+"|"+x.type.toLowerCase(),pv=hist[k],f=prem[k]??x.allure;x._d=pv==null?null:x.allure-pv;x._g=x.allure-f;hist[k]=x.allure;if(prem[k]==null)prem[k]=x.allure})}
+ return C}
+async function coLoad(f){if(!f)return;if(typeof XLSX==="undefined"){alert("La bibliothèque de lecture Excel n'a pas pu être chargée (connexion internet nécessaire).");return}
+ try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});CO=coParse(wb,f.name);coVmaSel=null;coSynN="";coFd=coFt=coFn="";coOut()}catch(e){alert("Impossible de lire ce fichier : "+(e.message||e))}}
+function coClear(){CO=null;coOut()}
+function pgCoach(){setTimeout(coOut);
+ return `<div class="saisie noprint" style="justify-content:flex-start"><label class="btn" style="background:#1F4E79">📂 Charger Coach.xlsx<input type="file" accept=".xlsx,.xlsm,.xls" style="display:none" onchange="coLoad(this.files[0])"></label><button class="btn" style="background:#6B7785" onclick="coClear()">Effacer les données</button><span id="co_st" style="font-size:13px;color:#627D98"></span></div>
+ <p class="sub noprint">🔒 Le fichier est lu uniquement par votre navigateur : il n'est envoyé sur aucun serveur et rien n'est enregistré. Les données disparaissent quand vous rechargez ou fermez la page.</p><div id="co_out"></div>`}
+function coTab(t){coT=t;coOut()}
+function coOut(){const el=gi("co_out");if(!el)return;
+ if(!CO){setT("co_st","Aucun fichier chargé");el.innerHTML=`<div class="rbar">Chargez votre fichier <b>Coach.xlsx</b> (feuilles Suivi, Course, Objectifs, Entrainements) pour afficher les objectifs, les tests VMA, les entraînements et la synthèse par coureur.</div>`;return}
+ setT("co_st",`${CO.name} • ${Object.keys(CO.tests).length} coureurs • ${CO.dates.length} tests VMA`+(CO.manque.length?" • feuille(s) absente(s) : "+CO.manque.join(", "):""));
+ const T=[["obj","Objectifs"],["vma","Tests VMA"],["ent","Entraînement"],["syn","Synthèse coureur"]],P={obj:coPObj,vma:coPVma,ent:coPEnt,syn:coPSyn};
+ el.innerHTML=`<div class="tabs noprint">${T.map(([i,l])=>`<button class="${coT==i?"on":""}" onclick="coTab('${i}')">${l}</button>`).join("")}</div><div class="saisie noprint"><button class="btn" style="background:#E8EEF4;color:#172B4D" onclick="window.print()">📄 Imprimer / PDF</button></div>`+P[coT]()}
+const coCol={orange:["#FCE4C7","#8A4B08"],vert:["#DDF2E4","#176B3A"],bleu:["#DCEFFC","#145A86"],neutre:["#FFFFFF","#172B4D"],positif:["#DDF2E4","#176B3A"],negatif:["#FCE9E7","#B42318"],stable:["#FFFFFF","#172B4D"]};
+function coTbl(heads,rows,tags,left){return `<div class="wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r,i)=>{const c=coCol[(tags&&tags[i])||"neutre"];
+ return `<tr>${r.map((x,j)=>`<td style="background:${c[0]};color:${c[1]};${left&&left.includes(j)?"text-align:left":""}">${x}</td>`).join("")}</tr>`}).join("")||`<tr><td colspan="${heads.length}">Aucune donnée</td></tr>`}</tbody></table></div>`}
+const coLeg=`<p class="sub" style="text-align:left"><span style="color:#F39C12;font-weight:bold">● &gt; +5 % : au-dessus</span> &nbsp; <span style="color:#2E9D62;font-weight:bold">● ±5 % : dans l'objectif</span> &nbsp; <span style="color:#55B6E8;font-weight:bold">● &lt; −5 % : meilleur</span></p>`;
+const coToday=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime()};
+const coJours=iso=>{const[y,m,d]=iso.split("-").map(Number);return Math.round((new Date(y,m-1,d).getTime()-coToday())/864e5)};
+function coCard(o,full){const j=coJours(o.date),h=coHor(o.distance),v=Math.max(0,Math.min(100,(h-j)/h*100)),col=j<=15?"#E74C3C":j<=h?"#F39C12":"#2E9D62",
+ cpt=j>0?(full?`J-${j}  •  ${j} jour${j>1?"s":""} restant${j>1?"s":""}`:`J-${j}`):"Aujourd'hui";
+ return `<div class="zone" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(o.course)}</b><b style="color:#627D98;font-size:13px">${coFr(o.date)}</b></div>
+ <div style="display:flex;justify-content:space-between;margin:4px 0 6px"><span style="color:#627D98;font-size:13px">${esc(o.distance)}</span><b style="color:${col}">${cpt}</b></div>
+ <div style="height:11px;background:#E8EEF4;border-radius:6px;overflow:hidden"><div style="width:${v}%;height:100%;background:${col}"></div></div>
+ ${full?`<details style="margin-top:6px"><summary style="cursor:pointer;color:#829AB1;font-size:12px">Participants (${o.noms.length})</summary><div style="font-size:13px;padding-top:4px">${o.noms.length?o.noms.map(esc).join("<br>"):"Non renseignés"}</div></details>`:""}</div>`}
+function coVmaDe(nom){const t=CO.tests[Object.keys(CO.tests).find(n=>coNorm(n)==coNorm(nom))];return t&&t.length?t[t.length-1][1]:null}
+function coCourseRows(list,withName){return list.map(x=>{const vma=coVmaDe(x.nom),pr=coPred(vma,coCle(x.distance));let tag="neutre",ref="—",ec="—";
+ if(pr&&x.secs){const e=(x.secs-pr)/pr*100;tag=e>5?"orange":e<-5?"bleu":"vert";ref=fT(pr);ec=(e>=0?"+":"")+fr(e,1)+" %"}
+ return {tag,row:[coFr(x.date),...(withName?[esc(x.nom)]:[]),esc(x.course),esc(x.distance),x.chrono,ref,ec]}})}
+function coPObj(){const up=CO.objectifs.filter(o=>coJours(o.date)>=0).sort((a,b)=>a.date<b.date?-1:1);
+ const cr=coCourseRows([...CO.courses].sort((a,b)=>a.date<b.date?1:-1),true);
+ return `<h2>Objectifs sportifs</h2><p class="sub">Suivi des échéances et des objectifs à venir</p>`+(up.length?up.map(o=>coCard(o,true)).join(""):`<div class="rbar">Aucune course à venir n'a été trouvée dans l'onglet Objectifs.</div>`)+
+ `<h3>COURSES RÉALISÉES</h3>`+coTbl(["Date","Coureur","Course","Distance","Chrono réalisé","Temps prédit","Écart"],cr.map(x=>x.row),cr.map(x=>x.tag),[1,2])+coLeg}
+function coChart(xs,series,o){const W=800,H=o.H||270,l=58,r=W-20,t=18,b=H-42,n=xs.length,X=i=>n<2?l:l+(r-l)*i/(n-1),Y=v=>b-(b-t)*(v-o.lo)/(o.hi-o.lo);
+ let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:520px;background:#fff" font-family="Arial">`;
+ for(let i=0;i<5;i++){const v=o.lo+(o.hi-o.lo)*i/4,y=Y(v);s+=`<line x1="${l}" x2="${r}" y1="${y}" y2="${y}" stroke="#E8EEF4"/><text x="${l-7}" y="${y+3}" text-anchor="end" font-size="9" fill="#627D98">${o.yf(v)}</text>`}
+ s+=`<path d="M${l} ${t}V${b}H${r}" fill="none" stroke="#829AB1"/>`;xs.forEach((d,i)=>s+=`<text x="${X(i)}" y="${b+16}" text-anchor="middle" font-size="9" fill="#627D98">${d}</text>`);
+ series.forEach(se=>{if(se.pts.length>1)s+=`<polyline points="${se.pts.map(([i,v])=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ")}" fill="none" stroke="${se.col}" stroke-width="2"/>`;
+  se.pts.forEach(([i,v])=>s+=`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${se.col}" stroke="#fff"><title>${esc(se.name)} — ${o.yf(v)} (${esc(xs[i])})</title></circle>`);
+  if(o.lab&&se.pts.length){const[i,v]=se.pts[se.pts.length-1],end=i==n-1&&n>1;s+=`<text x="${X(i)+(end?-8:8)}" y="${Y(v)-8}" font-size="10" font-weight="bold" fill="${se.col}"${end?' text-anchor="end"':""}>${esc(o.lab(se,v))}</text>`}});
+ return s+"</svg>"}
+const coPal=["#239B56","#E67E22","#2874A6","#8E44AD","#C0392B","#16A085","#D35400","#34495E","#7D3C98"];
+const coDt=iso=>{const[y,m,d]=iso.split("-");return `${d}/${m}/${y.slice(2)}`};
+function coVmaPick(i){const n=Object.keys(CO.tests)[i];coVmaSel=coVmaSel==n?null:n;coOut()}
+function coPVma(){const noms=Object.keys(CO.tests),dts=CO.dates;
+ if(!noms.length)return `<div class="rbar">Aucun résultat VMA exploitable trouvé dans l'onglet Suivi de Coach.xlsx.</div>`;
+ const tx=d=>d==null?"—":Math.abs(d)>=.05?`${d>0?"+":""}${fr(d,1)} km/h`:"0,0 km/h";
+ const heads=["Coureur"];dts.forEach(d=>heads.push("VMA "+coFr(d),"Écart vs précédent"));heads.push("Progression générale");
+ const rows=[],tags=[];noms.forEach((n,k)=>{const rs=CO.tests[n],m=Object.fromEntries(rs.map(([d,v])=>[d,v])),pr=[],row=[`<a href="#" onclick="coVmaPick(${k});return false" style="color:#1F4E79;font-weight:bold;text-decoration:none">${esc(n)}</a>`];
+  dts.forEach(d=>{const v=m[d];if(v==null)row.push("—","—");else{row.push(fr(v,1),tx(pr.length?v-pr[pr.length-1]:null));pr.push(v)}});
+  const p=rs.length<2?null:rs[rs.length-1][1]-rs[0][1];row.push(tx(p));rows.push(row);tags.push(p==null||Math.abs(p)<.05?"stable":p>0?"positif":"negatif")});
+ const sel=coVmaSel&&CO.tests[coVmaSel]?coVmaSel:null,data=Object.entries(CO.tests).filter(([n])=>!sel||n==sel),xs=[...new Set(data.flatMap(([,r])=>r.map(x=>x[0])))].sort(),vals=data.flatMap(([,r])=>r.map(x=>x[1]));
+ let lo=Math.max(0,Math.floor(Math.min(...vals)-1)),hi=Math.floor(Math.max(...vals)+1);if(hi<=lo)hi=lo+2;
+ const ser=data.map(([n,r],i)=>({name:n,col:coPal[i%coPal.length],pts:r.map(([d,v])=>[xs.indexOf(d),v])}));
+ let g=coChart(xs.map(coDt),ser,{lo,hi,yf:v=>fr(v,1),lab:sel?(se,v)=>`${se.name} — ${fr(v,1)} km/h`:null});
+ if(sel&&CO.tests[sel].length>1){const r=CO.tests[sel],d=r[r.length-1][1]-r[0][1];g+=`<p class="sub" style="color:${d>=0?"#239B56":"#C0392B"};font-weight:bold">Évolution : ${d>=0?"+":""}${fr(d,1)} km/h</p>`}
+ return `<h2>Historique des tests VMA</h2><p class="sub">Une ligne par coureur • tendances entre les tests • progression globale</p><h3>RÉSULTATS PAR COUREUR</h3>${coTbl(heads,rows,tags,[0])}
+ <p class="sub">${noms.length} coureurs • ${dts.length} dates de tests • ${sel?`Courbe isolée : ${esc(sel)} — cliquez à nouveau sur son nom pour tout réafficher`:"cliquez sur un nom pour isoler sa courbe (survolez un point pour voir le coureur)"}</p><div class="wrap">${g}</div>`}
+const coEv=(d,g)=>d==null?"—":d<0?`${Math.abs(Math.round(d))} s/km plus rapide`:d>0?`${Math.round(d)} s/km plus lent`:"Stable";
+const coEg=g=>g<0?`${Math.abs(Math.round(g))} s/km plus rapide`:g>0?`${Math.round(g)} s/km plus lent`:"Stable";
+function coFiltre(k,v){if(k=="d")coFd=v;else if(k=="t")coFt=v;else if(k=="n")coFn=v;else coFd=coFt=coFn="";coOut()}
+function coTypeChart(list,H){const types=[...new Set(list.map(x=>x.type))].sort((a,b)=>a.toLowerCase()<b.toLowerCase()?-1:1),xs=[...new Set(list.map(x=>x.date))].sort(),al=list.map(x=>x.allure);
+ if(!list.length)return `<p class="sub">Aucune donnée à afficher</p>`;
+ let lo=Math.min(...al)-8,hi=Math.max(...al)+8;if(hi<=lo)hi=lo+16;
+ const ser=types.map((t,i)=>{const by={};list.filter(x=>x.type==t).forEach(x=>(by[x.date]=by[x.date]||[]).push(x.allure));
+  return {name:t,col:coPal[i%coPal.length],pts:xs.filter(d=>by[d]).map(d=>[xs.indexOf(d),by[d].reduce((a,b)=>a+b,0)/by[d].length])}});
+ return `<div class="wrap">${coChart(xs.map(coDt),ser,{lo,hi,yf:coAl,H})}</div><p class="sub">${ser.map(s=>`<span style="color:${s.col};font-weight:bold">● ${esc(s.name)}</span>`).join(" &nbsp; ")}</p>`}
+function coPEnt(){const all=CO.entr;if(!all.length)return `<div class="rbar">Aucune séance trouvée dans l'onglet Entrainements (Nom, Prénom, Type, Date, Allure).</div>`;
+ const uq=a=>[...new Set(a)],dates=uq(all.map(x=>x.date)).sort().reverse(),types=uq(all.map(x=>x.type)).sort((a,b)=>a.toLowerCase()<b.toLowerCase()?-1:1),noms=uq(all.map(x=>x.nom)).sort((a,b)=>a.toLowerCase()<b.toLowerCase()?-1:1);
+ const sel=(l,k,cur,opts,all0)=>`<label class="crf" style="max-width:220px">${l}<select onchange="coFiltre('${k}',this.value)"><option value="">${all0}</option>${opts.map(([v,t])=>`<option value="${escA(v)}"${v==cur?" selected":""}>${esc(t)}</option>`).join("")}</select></label>`;
+ const list=all.filter(x=>(!coFd||x.date==coFd)&&(!coFt||x.type==coFt)&&(!coFn||x.nom==coFn)),ord=[...list].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:a.nom.toLowerCase()<b.nom.toLowerCase()?-1:1);
+ const rows=ord.map(x=>[coFr(x.date),esc(x.nom),esc(x.type),coAl(x.allure),coEv(x._d),coEg(x._g)]),
+  tags=ord.map(x=>x._d==null&&x._g==0?"neutre":(x._d!=null&&x._d<0)||x._g<0?"positif":(x._d!=null&&x._d>0)||x._g>0?"negatif":"stable");
+ const cnt={};list.forEach(x=>{const m=x.date.slice(0,7);cnt[m]=(cnt[m]||0)+1});const ms=Object.keys(cnt).sort(),mx=Math.max(1,...Object.values(cnt));
+ const W=800,H=220,l=38,r=W-12,t=18,b=H-42,bw=Math.max(8,(r-l)/Math.max(1,ms.length)*.58);let bar=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:520px;background:#fff" font-family="Arial">`;
+ for(let i=0;i<5;i++){const y=b-(b-t)*i/4;bar+=`<line x1="${l}" x2="${r}" y1="${y}" y2="${y}" stroke="#E8EEF4"/><text x="${l-6}" y="${y+3}" text-anchor="end" font-size="9" fill="#627D98">${Math.round(mx*i/4)}</text>`}
+ ms.forEach((m,i)=>{const x=l+(r-l)*(i+.5)/ms.length,h=(b-t)*cnt[m]/mx;bar+=`<rect x="${x-bw/2}" y="${b-h}" width="${bw}" height="${h}" fill="#55B6E8"/><text x="${x}" y="${b+14}" text-anchor="middle" font-size="9" fill="#627D98">${m.slice(5)}/${m.slice(2,4)}</text><text x="${x}" y="${b-h-5}" text-anchor="middle" font-size="9" font-weight="bold" fill="#172B4D">${cnt[m]}</text>`});
+ bar+=`</svg>`;
+ return `<h2>Entraînements</h2><div class="zone noprint">${sel("Date","d",coFd,dates.map(d=>[d,coFr(d)]),"Toutes les dates")}${sel("Type","t",coFt,types.map(x=>[x,x]),"Tous les types")}${sel("Coureur","n",coFn,noms.map(x=>[x,x]),"Tous les coureurs")}<button class="btn" onclick="coFiltre('r','')">Réinitialiser</button></div>
+ ${coTbl(["Date","Coureur","Type","Allure","Évolution vs séance précédente","Évolution globale"],rows,tags,[1,2])}<h3>ÉVOLUTION DES ALLURES PAR TYPE</h3>${coTypeChart(list,250)}<h3>NOMBRE DE SÉANCES PAR MOIS</h3><div class="wrap">${bar}</div>`}
+function coSyn(n){coSynN=n;coOut()}
+function coPSyn(){const noms=Object.keys(CO.tests);if(!noms.length)return `<div class="rbar">Aucun coureur avec un test VMA dans l'onglet Suivi.</div>`;
+ const nom=noms.includes(coSynN)?coSynN:noms[0],rs=CO.tests[nom],vma=rs[rs.length-1][1],cible=coNorm(nom);
+ const zs=["Sprint","VMA","5 km","10 km","SV2","Semi","Marathon","SV1","EF"].map(z=>{const c=COEF[z];
+  return [z,Array.isArray(c)?`${fr(vma*c[0],1)}–${fr(vma*c[1],1)} km/h`:`${fr(vma*c,1)} km/h`,Array.isArray(c)?`${coAv(vma*c[1])} à ${coAv(vma*c[0])}`:coAv(vma*c)]});
+ const ev=rs.map(([d,v],i)=>[coFr(d),fr(v,1),i==0?"—":(v-rs[i-1][1]>=0?"+":"")+fr(v-rs[i-1][1],1)]);
+ const ser=[{name:nom,col:"#239B56",pts:rs.map(([,v],i)=>[i,v])}],vs=rs.map(x=>x[1]);let lo=Math.max(0,Math.floor(Math.min(...vs)-1)),hi=Math.floor(Math.max(...vs)+1);if(hi<=lo)hi=lo+2;
+ const pred=Object.keys(DIST).map(k=>{const v=vma*COEF_CAP[k];return [k,fr(v,2)+" km/h",coAv(v),fT(DIST[k]*3600/v)]});
+ const mes=CO.courses.filter(c=>coNorm(c.nom)==cible).sort((a,b)=>a.date<b.date?1:-1),cr=coCourseRows(mes,false);
+ const obj=CO.objectifs.filter(o=>coJours(o.date)>=0&&o.noms.some(x=>coNorm(x)==cible)).sort((a,b)=>a.date<b.date?-1:1);
+ const en=CO.entr.filter(x=>coNorm(x.nom)==cible).sort((a,b)=>a.date<b.date?-1:1),pv={},er=en.map(x=>{const p=pv[x.type],d=p==null?null:x.allure-p;pv[x.type]=x.allure;return {d,row:[esc(x.type),coFr(x.date),coAl(x.allure),coEv(d)]}});
+ return `<div class="zone noprint"><label class="crf" style="max-width:320px">Coureur<select onchange="coSyn(this.value)">${noms.map(n=>`<option${n==nom?" selected":""}>${esc(n)}</option>`).join("")}</select></label></div>
+ <h2>${esc(nom)} • VMA actuelle : ${fr(vma,1)} km/h</h2>
+ <div style="display:flex;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:300px"><h3>ÉVOLUTION DE LA VMA</h3>${coTbl(["Date du test","VMA (km/h)","Écart"],ev)}<div class="wrap">${coChart(rs.map(x=>coDt(x[0])),ser,{lo,hi,yf:v=>fr(v,1),H:200,lab:(s,v)=>fr(v,1)+" km/h"})}</div></div>
+ <div style="flex:1;min-width:300px"><h3>ALLURES DE RÉFÉRENCE</h3><div class="wrap"><table><thead><tr><th>Zone</th><th>Vitesse</th><th>Allure indicative</th></tr></thead><tbody>${zs.map(z=>`<tr>${z.map(c=>`<td style="background:${COUL[z[0]]};color:#172B4D">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div></div>
+ <h3>PRÉDICTIONS DE COURSE</h3>${coTbl(["Distance","Vitesse estimée","Allure moyenne","Temps prévisionnel"],pred)}
+ <h3>COURSES RÉALISÉES</h3>${coTbl(["Date","Course","Distance","Chrono réalisé","Temps prédit","Écart"],cr.map(x=>x.row),cr.map(x=>x.tag),[1])}${coLeg}
+ <h3>OBJECTIFS À VENIR</h3>${obj.length?obj.map(o=>coCard(o,false)).join(""):`<p class="sub"><i>Aucun objectif à venir pour ce coureur.</i></p>`}
+ <h3>SUIVI DES ENTRAÎNEMENTS</h3>${coTbl(["Type","Date","Allure","Évolution"],er.map(x=>x.row),er.map(x=>x.d==null||x.d==0?"neutre":x.d<0?"positif":"negatif"),[0])}
+ <h3>ÉVOLUTION DES ALLURES PAR TYPE</h3>${coTypeChart(en,230)}`}
+
 // ---------- Navigation ----------
 const soon=n=>()=>`<div class="soon"><h2>${n}</h2><p>Cet onglet sera converti dans une prochaine étape.</p></div>`;
 const MENU={
@@ -782,7 +924,7 @@ const MENU={
  "🚴 Vélo":{"Zone FTP":pgFTP,"PMA":pgPMA,"Course":()=>pgCourse("velo"),"Entraînement":pgEv,"Bibliothèque":pgEvLib},
  "🏊 Triathlon":{"Estimation Triathlon":pgTri},
  "💪 Musculation":{"Minuteur":pgMuTimer,"Programmes":pgMuProg},
- "🎯 Coach":{"Coach":soon("Coach"),"Vameval":pgVam},
+ "🎯 Coach":{"Coach":pgCoach,"Vameval":pgVam},
  "🧰 Outils":{"Carte ICE":pgIce,"Hauteur de selle":pgSelle,"Conversion PSI–Bar":pgPsi,"Préventif pneus":pgSeal,"Gonflage":pgGn,"Bibliothèque vélo":pgLib}};
 let curD=store.get("disc",Object.keys(MENU)[0]),curT=null;
 function render(){
