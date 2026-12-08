@@ -54,6 +54,10 @@ td.l{text-align:left;white-space:normal}
 .ice .v{font-size:6.5pt;margin-bottom:1.6mm;word-break:break-word}
 .ice .cols{display:flex;gap:4mm}.ice .cols>div{flex:1}
 @media print{body.crprint .cr-panel{display:block!important}body.iceprint .shell{display:none!important}body.iceprint #ice_print{display:block}body.iceprint{background:#fff}}
+#grp_print{display:none}
+.pg{page-break-after:always;padding:6mm}
+.sc{border-radius:6px;padding:8px 12px;margin:6px 0;font-size:13px;color:#172B4D}
+@media print{body.grpprint .shell{display:none!important}body.grpprint #grp_print{display:block}body.grpprint{background:#fff}}
 @media(max-width:700px){.shell{flex-direction:column}aside{width:auto;display:flex;flex-wrap:wrap;gap:2px;padding:8px}aside h1,aside small{display:none}aside button{width:auto;font-size:12px;padding:8px}}
 @media print{aside,.tabs,.saisie .btn,.noprint{display:none!important}main{padding:0}.card{border:0}body{background:#fff}}
 </style>
@@ -825,10 +829,11 @@ function pgCoach(){setTimeout(coOut);
  <p class="sub noprint">🔒 Le fichier est lu uniquement par votre navigateur : il n'est envoyé sur aucun serveur et rien n'est enregistré. Les données disparaissent quand vous rechargez ou fermez la page.</p><div id="co_out"></div>`}
 function coTab(t){coT=t;coOut()}
 function coOut(){const el=gi("co_out");if(!el)return;
- if(!CO){setT("co_st","Aucun fichier chargé");el.innerHTML=`<div class="rbar">Chargez votre fichier <b>Coach.xlsx</b> (feuilles Suivi, Course, Objectifs, Entrainements) pour afficher les objectifs, les tests VMA, les entraînements et la synthèse par coureur.</div>`;return}
- setT("co_st",`${CO.name} • ${Object.keys(CO.tests).length} coureurs • ${CO.dates.length} tests VMA`+(CO.manque.length?" • feuille(s) absente(s) : "+CO.manque.join(", "):""));
- const T=[["obj","Objectifs"],["vma","Tests VMA"],["ent","Entraînement"],["syn","Synthèse coureur"]],P={obj:coPObj,vma:coPVma,ent:coPEnt,syn:coPSyn};
- el.innerHTML=`<div class="tabs noprint">${T.map(([i,l])=>`<button class="${coT==i?"on":""}" onclick="coTab('${i}')">${l}</button>`).join("")}</div><div class="saisie noprint"><button class="btn" style="background:#E8EEF4;color:#172B4D" onclick="window.print()">📄 Imprimer / PDF</button></div>`+P[coT]()}
+ setT("co_st",CO?`${CO.name} • ${Object.keys(CO.tests).length} coureurs • ${CO.dates.length} tests VMA`+(CO.manque.length?" • feuille(s) absente(s) : "+CO.manque.join(", "):""):"Aucun fichier chargé");
+ const T=[["obj","Objectifs"],["vma","Tests VMA"],["ent","Entraînement"],["syn","Synthèse coureur"],["sem","Séances hebdo"],["bib","Bibliothèque entraînements"]],P={obj:coPObj,vma:coPVma,ent:coPEnt,syn:coPSyn,sem:coPSem,bib:coPBib};
+ const need=["obj","vma","ent","syn"].includes(coT)&&!CO;
+ el.innerHTML=`<div class="tabs noprint">${T.map(([i,l])=>`<button class="${coT==i?"on":""}" onclick="coTab('${i}')">${l}</button>`).join("")}</div><div class="saisie noprint"><button class="btn" style="background:#E8EEF4;color:#172B4D" onclick="window.print()">📄 Imprimer / PDF</button></div>`+
+  (need?`<div class="rbar">Chargez votre fichier <b>Coach.xlsx</b> (feuilles Suivi, Course, Objectifs, Entrainements) pour afficher cet onglet. Les onglets « Séances hebdo » et « Bibliothèque entraînements » fonctionnent sans fichier.</div>`:P[coT]())}
 const coCol={orange:["#FCE4C7","#8A4B08"],vert:["#DDF2E4","#176B3A"],bleu:["#DCEFFC","#145A86"],neutre:["#FFFFFF","#172B4D"],positif:["#DDF2E4","#176B3A"],negatif:["#FCE9E7","#B42318"],stable:["#FFFFFF","#172B4D"]};
 function coTbl(heads,rows,tags,left){return `<div class="wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r,i)=>{const c=coCol[(tags&&tags[i])||"neutre"];
  return `<tr>${r.map((x,j)=>`<td style="background:${c[0]};color:${c[1]};${left&&left.includes(j)?"text-align:left":""}">${x}</td>`).join("")}</tr>`}).join("")||`<tr><td colspan="${heads.length}">Aucune donnée</td></tr>`}</tbody></table></div>`}
@@ -916,6 +921,116 @@ function coPSyn(){const noms=Object.keys(CO.tests);if(!noms.length)return `<div 
  <h3>OBJECTIFS À VENIR</h3>${obj.length?obj.map(o=>coCard(o,false)).join(""):`<p class="sub"><i>Aucun objectif à venir pour ce coureur.</i></p>`}
  <h3>SUIVI DES ENTRAÎNEMENTS</h3>${coTbl(["Type","Date","Allure","Évolution"],er.map(x=>x.row),er.map(x=>x.d==null||x.d==0?"neutre":x.d<0?"positif":"negatif"),[0])}
  <h3>ÉVOLUTION DES ALLURES PAR TYPE</h3>${coTypeChart(en,230)}`}
+
+// ---------- Coach : Séances hebdo & Bibliothèque entraînements ----------
+const PACES=["Sprint","VMA","5km","10km","SV2","Semi","Marathon","SV1","EF"],PKM={"5km":"5 km","10km":"10 km"},pk=p=>PKM[p]||p;
+const semB=()=>({reps:"6",duration:"01:00",pace:"10km",recovery:"01:00"});
+const semS=()=>({date:new Date().toLocaleDateString("sv-SE"),nom:"",notes:"",warm:"15:00",recovery:"01:00",cool:"10:00",blocks:[semB()]});
+let sem=store.get("sem",[]);while(sem.length<3)sem.push({});sem=sem.slice(0,3).map(x=>Object.assign(semS(),x));
+sem.forEach(x=>{if(/^\d{2}\/\d{2}\/\d{4}$/.test(x.date))x.date=x.date.split("/").reverse().join("-");if(!Array.isArray(x.blocks)||!x.blocks.length)x.blocks=[semB()]});
+let bibT=store.get("bibent",[]),bibSel=null;
+const semSv=()=>store.set("sem",sem),bibSv=()=>store.set("bibent",bibT);
+function semT(v){const t=String(v==null?"":v).trim().replace(",",".");if(!t)return 0;
+ if(t.includes(":")){const p=t.split(":").map(Number);if(p.some(isNaN)||p.length<2||p.length>3)throw new Error("Temps invalide : "+v);return Math.floor(p.length==2?p[0]*60+p[1]:p[0]*3600+p[1]*60+p[2])}
+ const f=parseFloat(t);if(isNaN(f))throw new Error("Temps invalide : "+v);return Math.floor(f)}
+const semFd=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60);return h?`${h}h${p2(m)}`:`${p2(m)}:${p2(t%60)}`};
+const semFa=t=>`${Math.floor(t/60)}:${p2(Math.floor(t)%60)}/km`;
+const semTi=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),r=t%60;return (h?h+"h":"")+(m?m+"m":"")+(r||t==0?r+"s":"")};
+const semAi=(vma,p)=>{const tt=Math.round(3600/Math.max(.1,vma*p));return `${Math.floor(tt/60)}:${p2(tt%60)}/km`};
+const semDate=iso=>{const[y,m,d]=String(iso||"").split("-").map(Number);if(!y)return "";const dt=new Date(y,m-1,d);return `${["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][dt.getDay()]} ${d} ${["","janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][m]} ${y}`};
+const semPct=p=>Array.isArray(p)?`${Math.round(p[0]*100)}–${Math.round(p[1]*100)} %`:`${Math.round(p*100)} %`;
+function semData(i){const s=sem[i],blocks=s.blocks.map(b=>({reps:Math.max(1,parseInt(b.reps)||1),duration:semT(b.duration),pace:b.pace,recovery:semT(b.recovery),pct:COEF[pk(b.pace)]}));
+ const warm=semT(s.warm),cool=semT(s.cool),rec=semT(s.recovery);let total=warm+cool+blocks.reduce((a,x)=>a+x.reps*x.duration+(x.reps-1)*x.recovery,0);if(blocks.length>1)total+=(blocks.length-1)*rec;
+ return {date:s.date,nom:s.nom,notes:s.notes,warm,cool,recovery:rec,blocks,total}}
+function semSeg(d){const ef=COEF.EF,o=[];if(d.warm>0)o.push({du:d.warm,pct:ef,lab:"Échauffement",col:COUL.EF});
+ d.blocks.forEach((b,bi)=>{for(let r=0;r<b.reps;r++){o.push({du:b.duration,pct:b.pct,lab:`${b.pace} • ${r+1}/${b.reps}`,col:COUL[pk(b.pace)]||"#E8EEF4"});if(r<b.reps-1&&b.recovery>0)o.push({du:b.recovery,pct:ef,lab:"Récupération",col:"#D9DEE5"})}
+  if(bi<d.blocks.length-1&&d.recovery>0)o.push({du:d.recovery,pct:ef,lab:"Récupération",col:COUL.EF})});
+ if(d.cool>0)o.push({du:d.cool,pct:ef,lab:"Retour au calme",col:COUL.EF});return o.filter(x=>x.du>0)}
+function semChart(d){const sg=semSeg(d),W=900,H=210,l=48,r=W-14,t=16,b=H-30,tot=sg.reduce((a,x)=>a+x.du,0);
+ if(!sg.length)return `<p class="sub">Renseignez les durées pour afficher le graphique.</p>`;
+ const hi=x=>Array.isArray(x.pct)?x.pct[1]:x.pct,lo=x=>Array.isArray(x.pct)?x.pct[0]:0,ym=Math.max(1.2,Math.ceil(Math.max(...sg.map(hi))*10+1)/10),Y=v=>b-(b-t)*v/ym;
+ let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:620px;background:#FBFCFD" font-family="Arial">`;
+ for(let v=0;v<=ym+1e-6;v+=.2)g+=`<line x1="${l}" x2="${r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E2E8F0"/><text x="${l-6}" y="${Y(v)+3}" text-anchor="end" font-size="9" fill="#627D98">${Math.round(v*100)} %</text>`;
+ let el=0;sg.forEach(x=>{const x1=l+el/tot*(r-l);el+=x.du;const x2=Math.max(x1+1,l+el/tot*(r-l)),w=x2-x1;
+  g+=`<rect x="${x1}" y="${Y(hi(x))}" width="${w}" height="${b-Y(hi(x))}" fill="${evBl(x.col)}" stroke="#fff"/>`;
+  if(Array.isArray(x.pct))g+=`<rect x="${x1}" y="${Y(hi(x))}" width="${w}" height="${Y(lo(x))-Y(hi(x))}" fill="${evDk(x.col)}"/>`;
+  else g+=`<rect x="${x1}" y="${Y(hi(x))}" width="${w}" height="3" fill="${evDk(x.col)}"/>`;
+  if(w>40)g+=`<text x="${(x1+x2)/2}" y="${Math.max(t+8,Y(hi(x))-4)}" text-anchor="middle" font-size="9" fill="#172B4D">${esc(x.lab)}</text>`});
+ return g+`<line x1="${l}" x2="${r}" y1="${b}" y2="${b}" stroke="#102A43"/><text x="${(l+r)/2}" y="${H-8}" text-anchor="middle" font-size="11" font-weight="bold" fill="#102A43">Durée totale : ${semFd(tot)} • intensité en % de VMA</text></svg>`}
+function semUpd(i){const el=gi("sem_ch"+i);if(!el)return;try{const d=semData(i);setT("sem_tot"+i,"Durée estimée : "+semFd(d.total));el.innerHTML=semChart(d)}catch(e){setT("sem_tot"+i,"Durée estimée : vérifiez les temps saisis");el.innerHTML=""}}
+function semF(i,f,v){sem[i][f]=v;semSv();semUpd(i)}
+function semBk(i,j,f,v,re){sem[i].blocks[j][f]=v;semSv();if(re)coOut();else semUpd(i)}
+function semAdd(i){sem[i].blocks.push(semB());semSv();coOut()}
+function semDel(i,j){if(sem[i].blocks.length<=1)return;sem[i].blocks.splice(j,1);semSv();coOut()}
+function semCard(i){const s=sem[i],inp=(v,fn,w,t)=>`<input type="${t||"text"}" style="width:${w||80}px;font-size:14px" value="${escA(v)}" oninput="${fn}">`;
+ const blk=(b,j)=>`<div class="zone" style="background:${(COUL[pk(b.pace)]||"#eee")}40"><b>Fractionné ${j+1}</b><span>Répétitions <input type="number" min="1" max="99" style="width:70px;font-size:14px" value="${escA(b.reps)}" oninput="semBk(${i},${j},'reps',this.value)"></span>
+ <span>Durée ${inp(b.duration,`semBk(${i},${j},'duration',this.value)`)}</span><span>Allure <select style="width:110px;font-size:14px" onchange="semBk(${i},${j},'pace',this.value,1)">${PACES.map(p=>`<option${p==b.pace?" selected":""}>${p}</option>`).join("")}</select></span>
+ <span>Récup./répétition ${inp(b.recovery,`semBk(${i},${j},'recovery',this.value)`)}</span><button class="btn" style="margin-left:auto;background:#FCE4E4;color:#8F1D1D" onclick="semDel(${i},${j})">✕</button></div>`;
+ return `<div class="card" style="margin:14px 0;border-radius:6px"><h3 style="margin:0 0 8px;color:#102A43">SÉANCE ${i+1}</h3>
+ <div class="zone"><span>Date <input type="date" style="width:150px;font-size:14px" value="${escA(s.date)}" oninput="semF(${i},'date',this.value)"></span><span>Nom ${inp(s.nom,`semF(${i},'nom',this.value)`,200)}</span><span style="flex:1;min-width:200px">Notes ${inp(s.notes,`semF(${i},'notes',this.value)`,"100%")}</span></div>
+ <div class="zone"><span>Échauffement ${inp(s.warm,`semF(${i},'warm',this.value)`)}</span><span>Récup. entre blocs ${inp(s.recovery,`semF(${i},'recovery',this.value)`)}</span><span>Retour au calme ${inp(s.cool,`semF(${i},'cool',this.value)`)}</span></div>
+ ${s.blocks.map(blk).join("")}<div class="saisie noprint" style="justify-content:space-between"><button class="btn" onclick="semAdd(${i})">＋ Ajouter un fractionné</button><b id="sem_tot${i}" style="color:#102A43"></b></div>
+ <div class="wrap" id="sem_ch${i}"></div>
+ <div class="saisie noprint" style="justify-content:flex-start"><button class="btn" style="background:#DCEFFC;color:#102A43" onclick="semIcu(${i})">↗ Intervals.icu</button><button class="btn" style="background:#BFE8CC;color:#123B25" onclick="semGrp(${i})">👥 Générer pour le groupe</button><button class="btn" style="background:#E2F0E8;color:#14532D" onclick="semLib(${i})">💾 Enregistrer en bibliothèque</button>
+ <select id="sem_lib${i}" style="font-size:14px;padding:7px"><option value="">Charger depuis la bibliothèque…</option>${bibT.map(x=>`<option value="${x.id}">${esc(x.nom)}</option>`).join("")}</select><button class="btn" style="background:#E8EEF4;color:#102A43" onclick="semLoad(${i},gi('sem_lib${i}').value)">Charger</button></div>
+ <div id="sem_x${i}"></div></div>`}
+function coPSem(){setTimeout(()=>sem.forEach((_,i)=>semUpd(i)));
+ return `<div class="saisie" style="justify-content:space-between"><h2 style="margin:0">Séances hebdomadaires</h2><button class="btn noprint" onclick="semWeek()">📄 Exporter la semaine en PDF</button></div>
+ <p class="sub">Préparez trois séances, déclinez-les par VMA pour le groupe, exportez-les vers Intervals.icu ou conservez-les dans la bibliothèque. Vos saisies sont mémorisées dans ce navigateur.</p>`+[0,1,2].map(semCard).join("")}
+function semIcu(i){let d;try{d=semData(i)}catch(e){alert(e.message);return}const vma=+store.get("vma",14);
+ if(!(vma>0)){alert("La VMA de référence n'est pas renseignée. Saisissez-la dans l'onglet Calculateur VMA (Course à pied).");return}
+ const ef=COEF.EF,A=p=>semAi(vma,p),L=[];
+ if(d.warm>0)L.push("Warmup",`- ${semTi(d.warm)} ${A(ef)} Pace`);
+ d.blocks.forEach((b,bi)=>{const[lo,hi]=Array.isArray(b.pct)?b.pct:[b.pct,b.pct],pf=A(hi),ps=A(lo);
+  L.push("",`Bloc ${bi+1} — ${b.pace} ${b.reps}x`,`- ${semTi(b.duration)} ${pf==ps?pf:pf+"-"+ps} Pace`);
+  if(b.reps>1&&b.recovery>0)L.push(`- ${b.reps-1} × récupération ${semTi(b.recovery)}`);
+  if(bi<d.blocks.length-1&&d.recovery>0)L.push("","Récupération entre les blocs",`- ${semTi(d.recovery)} ${A(ef)} Pace`)});
+ if(d.cool>0)L.push("","Cooldown",`- ${semTi(d.cool)} ${A(ef)} Pace`);
+ gi("sem_x"+i).innerHTML=`<h3>PLAN D'ENTRAÎNEMENT — SÉANCE ${i+1} (Workout Builder • Intervals.icu)</h3><p class="sub">${esc(semDate(d.date))} • Durée estimée : ${semFd(d.total)} • Allures calculées depuis la VMA ${fr(vma,1)} km/h</p>
+ <textarea id="sem_ta${i}" readonly style="width:100%;height:240px;font-family:monospace">${esc(L.join("\n"))}</textarea>
+ <div class="saisie"><button class="btn" onclick="navigator.clipboard.writeText(gi('sem_ta${i}').value).then(()=>alert('Plan copié dans le presse-papiers.'))">📋 Copier le plan</button><button class="btn" style="background:#6B7785" onclick="gi('sem_x${i}').innerHTML=''">Fermer</button></div>`}
+function semGrpHtml(i){const d=semData(i),pcs=d.blocks.map(b=>`${b.reps} × ${semFd(b.duration)} à ${b.pace} (${semPct(b.pct)} VMA)`);
+ const people=Object.entries(CO.tests).map(([n,r])=>[n,r[r.length-1][1]]),hd=["Coureur","VMA","Distance / répétition","Vitesse","Allure","Temps au 100 m"];
+ const rows=people.map(([nom,vma],k)=>{const bl=d.blocks.map(b=>{const[lo,hi]=Array.isArray(b.pct)?b.pct:[b.pct,b.pct],vs=vma*lo,vf=vma*hi,dl=vs*1000*b.duration/3600,dh=vf*1000*b.duration/3600,pf=3600/vf,ps=3600/vs,sf=360/vf,ss=360/vs;
+   return {col:COUL[pk(b.pace)]||"#fff",dist:`${Math.abs(dh-dl)<1?Math.round(dl)+" m":Math.round(dl)+"–"+Math.round(dh)+" m"} (${b.reps}×${semFd(b.duration)})`,sp:Math.abs(vf-vs)<.01?fr(vs,2):`${fr(vs,2)}–${fr(vf,2)}`,pace:Math.abs(ps-pf)<1?semFa(pf):`${semFa(pf)} à ${semFa(ps)}`,t100:Math.abs(ss-sf)<1?semFd(sf):`${semFd(sf)}–${semFd(ss)}`}});
+  const bg=k%2?"#F7F9FB":"#fff",st=(c)=>`padding:6px;border-bottom:1px solid #E4E9EE;background:${c}`;
+  return `<tr><td style="${st(bg)};text-align:left;font-weight:bold">${esc(nom)}</td><td style="${st(bg)}">${fr(vma,1)} km/h</td>
+  <td style="${st(bg)};text-align:left">${bl.map(x=>`<div>${x.dist}</div>`).join("")}</td><td style="padding:0;border-bottom:1px solid #E4E9EE">${bl.map(x=>`<div style="padding:6px;background:${x.col}">${x.sp} km/h</div>`).join("")}</td>
+  <td style="padding:0;border-bottom:1px solid #E4E9EE">${bl.map(x=>`<div style="padding:6px;background:${x.col}">${x.pace}</div>`).join("")}</td><td style="${st(bg)}">${bl.map(x=>`<div>${x.t100}</div>`).join("")}</td></tr>`}).join("");
+ return `<h2>SÉANCE GROUPE${d.nom?" — "+esc(d.nom):""}</h2><p class="sub">${esc(semDate(d.date))} • Durée estimée : ${semFd(d.total)}</p>
+ <div class="rbar">Échauffement ${semFd(d.warm)} • ${esc(pcs.join("  /  "))} • Retour au calme ${semFd(d.cool)}</div>
+ <div class="wrap"><table><thead><tr>${hd.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`}
+function semGrp(i){if(!CO||!Object.keys(CO.tests).length){alert("Chargez d'abord Coach.xlsx (au-dessus) : les VMA des coureurs proviennent de l'onglet Suivi.");return}
+ try{semData(i)}catch(e){alert(e.message);return}
+ gi("sem_x"+i).innerHTML=semGrpHtml(i)+`<div class="saisie noprint"><button class="btn" onclick="coPrintRoot(semGrpHtml(${i}),'grpprint')">📄 Imprimer / PDF</button><button class="btn" style="background:#6B7785" onclick="gi('sem_x${i}').innerHTML=''">Fermer</button></div>`}
+function coPrintRoot(html,cls){const old=gi("grp_print");if(old)old.remove();const el=document.createElement("div");el.id="grp_print";el.innerHTML=html;document.body.appendChild(el);document.body.classList.add(cls);
+ const end=()=>{document.body.classList.remove(cls);el.remove()};window.addEventListener("afterprint",end,{once:true});setTimeout(()=>window.print(),400)}
+function semWeek(){let h='<div style="font-family:Arial,sans-serif;color:#172B4D">';
+ try{[0,1,2].forEach(i=>{const d=semData(i);
+  h+=`<div class="pg"><div style="color:#F59E0B;font-weight:bold">TRI'PERF</div><h2 style="text-align:left;margin:2px 0">PROGRAMME HEBDOMADAIRE • SÉANCE ${i+1}</h2><p style="margin:2px 0;color:#627D98">${esc(semDate(d.date))} • Durée estimée : ${semFd(d.total)}</p>${d.nom?`<p style="margin:2px 0"><b>${esc(d.nom)}</b></p>`:""}${d.notes?`<p style="margin:2px 0;color:#627D98">Notes : ${esc(d.notes)}</p>`:""}
+  <div class="sc" style="background:#E8EEF4"><b>ÉCHAUFFEMENT : ${semFd(d.warm)}</b></div>`;
+  d.blocks.forEach((b,bi)=>{h+=`<div class="sc" style="background:${COUL[pk(b.pace)]||"#E8EEF4"}"><b>FRACTIONNÉ ${bi+1} : ${b.reps} répétitions × ${semFd(b.duration)} • ${b.pace} • ${semPct(b.pct)} VMA</b><br>Récupération entre répétitions : ${semFd(b.recovery)}</div>`;
+   if(bi<d.blocks.length-1&&d.recovery>0)h+=`<div class="sc" style="background:#E8EEF4"><b>RÉCUPÉRATION ENTRE LES BLOCS : ${semFd(d.recovery)}</b></div>`});
+  h+=`<div class="sc" style="background:#E8EEF4"><b>RETOUR AU CALME : ${semFd(d.cool)}</b></div>${semChart(d)}</div>`})}catch(e){alert(e.message);return}
+ coPrintRoot(h+"</div>","grpprint")}
+function semLib(i){const s=sem[i],nom=(s.nom||"").trim();if(!nom){alert("Saisissez un nom pour cette séance avant de la sauvegarder.");return}
+ try{semData(i)}catch(e){alert(e.message);return}
+ const n=new Date();bibT.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),nom,date_source:s.date,notes:s.notes,warm:s.warm,recovery:s.recovery,cool:s.cool,blocks:s.blocks.map(b=>({...b})),
+  date_enregistrement:`${p2(n.getDate())}/${p2(n.getMonth()+1)}/${n.getFullYear()} ${p2(n.getHours())}:${p2(n.getMinutes())}`});bibSv();alert(`La séance « ${nom} » a été ajoutée à la bibliothèque.`);coOut()}
+function semLoad(i,id){const it=bibT.find(x=>x.id==id);if(!it){alert("Sélectionnez une séance à charger.");return}
+ Object.assign(sem[i],{nom:it.nom||"",date:it.date_source||new Date().toLocaleDateString("sv-SE"),notes:it.notes||"",warm:it.warm||"15:00",recovery:it.recovery||"01:00",cool:it.cool||"10:00",
+  blocks:(it.blocks&&it.blocks.length?it.blocks:[semB()]).map(b=>({reps:String(b.reps||"6"),duration:b.duration||"01:00",pace:b.pace||"10km",recovery:b.recovery||"01:00"}))});
+ semSv();coT="sem";coOut();alert(`La séance a été chargée dans Séance ${i+1}.`)}
+function bibPick(id){bibSel=id;coOut()}
+function bibRm(){const it=bibT.find(x=>x.id==bibSel);if(!it){alert("Sélectionnez une séance à supprimer.");return}if(!confirm(`Supprimer « ${it.nom} » de la bibliothèque ?`))return;bibT=bibT.filter(x=>x.id!=it.id);bibSel=null;bibSv();coOut()}
+function coPBib(){const it=bibT.find(x=>x.id==bibSel);let det="Sélectionnez une séance pour afficher son détail.";
+ if(it){const L=[it.nom||"Séance",`Date de la séance : ${semDate(it.date_source)||"—"}`,`Notes : ${it.notes||"—"}`,`Échauffement : ${it.warm||"—"}`,""];
+  (it.blocks||[]).forEach((b,k)=>L.push(`Fractionné ${k+1} : ${b.reps||"?"} × ${b.duration||"?"} — ${b.pace||"?"} — récupération/répétition : ${b.recovery||"—"}`));L.push("",`Récupération : ${it.recovery||"—"}`,`Retour au calme : ${it.cool||"—"}`);det=L.join("\n")}
+ const rows=bibT.map(x=>`<tr onclick="bibPick('${x.id}')" style="cursor:pointer;${x.id==bibSel?"outline:2px solid #F59E0B;outline-offset:-2px":""}"><td class="l">${esc(x.nom)}</td><td>${esc(semDate(x.date_source)||"—")}</td><td>${(x.blocks||[]).length}</td><td>${esc(x.date_enregistrement||"")}</td></tr>`).join("");
+ return `<h2>Bibliothèque des entraînements</h2><p class="sub">Séances enregistrées depuis l'onglet Séances hebdo (mémorisées dans ce navigateur).</p>
+ <div class="saisie">${[1,2,3].map(n=>`<button class="btn" style="background:#DCEFFC;color:#102A43" onclick="semLoad(${n-1},bibSel)">→ Séance ${n}</button>`).join("")}<button class="btn" style="background:#B42318" onclick="bibRm()">✕ Supprimer</button></div>
+ <div class="wrap"><table><thead><tr><th>Nom de la séance</th><th>Date de la séance</th><th>Blocs</th><th>Enregistrée le</th></tr></thead><tbody>${rows||`<tr><td colspan="4">Aucune séance enregistrée.</td></tr>`}</tbody></table></div>
+ <h3>DÉTAIL DE LA SÉANCE</h3><pre style="background:#F7FAFC;padding:10px;white-space:pre-wrap;font-family:inherit">${esc(det)}</pre>`}
 
 // ---------- Navigation ----------
 const soon=n=>()=>`<div class="soon"><h2>${n}</h2><p>Cet onglet sera converti dans une prochaine étape.</p></div>`;
