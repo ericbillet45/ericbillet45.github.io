@@ -67,11 +67,11 @@ td.l{text-align:left;white-space:normal}
 @page{margin:10mm}
 @media print{
 *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-body{padding-bottom:8mm}
+body{padding-bottom:8mm}.shell{display:block!important;min-height:0!important}html,body{height:auto!important}
 .prh{display:flex!important;align-items:center;justify-content:space-between;gap:10px;background:#102A43;color:#fff;padding:9px 14px;border-bottom:4px solid #F59E0B;border-radius:4px;margin-bottom:12px}
 .prh img{height:32px;background:#fff;border-radius:4px;padding:2px}.prh b{font-size:18px;letter-spacing:.5px}.prh span{font-size:12px}
 .prf{display:block;position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:9px;color:#486581;border-top:2px solid #F59E0B;padding-top:3px;background:#fff}
-.card{border-top:4px solid #F59E0B!important}
+.card{border-top:4px solid #F59E0B!important;padding:4px 0 0!important}body.vitprint{padding-bottom:0!important}
 h2{color:#102A43;border-bottom:3px solid #F59E0B;padding-bottom:4px}
 h3{color:#fff!important;background:#1F4E79;padding:5px 10px;border-radius:3px;font-size:13px}
 th{background:#1F4E79!important}tr{page-break-inside:avoid}
@@ -79,13 +79,31 @@ th{background:#1F4E79!important}tr{page-break-inside:avoid}
 }
 .doc h3{margin:16px 0 4px;color:#1F4E79}.doc details{background:#F7FAFC;border:1px solid #DCE3EA;border-radius:6px;margin:8px 0;padding:6px 12px}.doc summary{cursor:pointer;font-weight:bold;font-size:15px;padding:4px 0;color:#102A43}
 .doc p,.doc li{font-size:14px;line-height:1.55}.doc code{background:#EAF2F8;padding:1px 5px;border-radius:3px}
-@media(max-width:700px){.shell{flex-direction:column}aside{width:auto;display:flex;flex-wrap:wrap;gap:2px;padding:8px}aside h1,aside small{display:none}aside button{width:auto;font-size:12px;padding:8px}}
+.zone input[type=checkbox],.zone input[type=radio]{width:auto;padding:0;margin:0 8px 0 0;vertical-align:middle}.zone input[type=range]{padding:0;border:0}.vt+.sub{margin-top:10px}aside button.sep{margin-top:22px}.vt{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.vt table{border-collapse:separate;border-spacing:0;font-size:13px;min-width:1000px}
+.vt th,.vt td{padding:7px 9px;border-bottom:1px solid #E4E9EE;border-right:1px solid #EEF2F6}
+.vt thead th{position:sticky;top:0;z-index:3;height:34px;box-sizing:border-box;background:#34495E;color:#fff}
+.vt thead tr:nth-child(2) th{top:34px}
+.vt thead th.va{background:#2E6DA4}.vt thead th.vb{background:#8E5BB5}
+.vt .vc{position:sticky;left:0;z-index:2;background:#D6E6F5;font-weight:bold;color:#102A43;text-align:center;border-right:2px solid #1F4E79}
+.vt thead th.vc{z-index:5;background:#1F4E79;color:#fff}
+.vt .vg{border-left:3px solid #7A3E9D}
+.vt tbody tr:nth-child(even) td{background:#F2F7FC}.vt tbody tr:nth-child(even) td.vc{background:#C5DAEE}
+.vt tbody tr:hover td{background:#FFF1BF}
+html.dark body{background:#0E141B}
+html.dark aside{background:#0B1118}
+html.dark main,html.dark #mu_ov{filter:invert(1) hue-rotate(180deg) contrast(.9)}
+html.dark main img:not(.leaflet-tile){filter:invert(1) hue-rotate(180deg)}
+@media print{html.dark main,html.dark #mu_ov,html.dark main img{filter:none!important}html.dark body{background:#fff}
+.vt{max-height:none!important;overflow:visible!important;border:0}.vt table{min-width:0;font-size:10px}.vt th,.vt td{padding:2.5px 4px}.vt thead th{height:auto!important}body.vitprint h2{margin:2px 0}body.vitprint .sub{margin:2px 0}.vt .vc,.vt thead th{position:static!important}}
+@media(max-width:700px){.shell{flex-direction:column}aside{width:auto;display:flex;flex-wrap:wrap;gap:2px;padding:8px}aside h1,aside small{display:none}aside button{width:auto;font-size:12px;padding:8px}aside button.sep{margin-top:2px}}
 @media print{aside,.tabs,.saisie .btn,.noprint{display:none!important}main{padding:0}.card{border:0}body{background:#fff}}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>try{var t=JSON.parse(localStorage.getItem("triperf_theme")||'"clair"');if(t=="sombre"||(t=="systeme"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>
 </head>
 <body>
 <div class="shell">
@@ -344,11 +362,9 @@ function muOpen(){const p=mu.prog.find(x=>x.id==muSel);if(!p){alert("Sélectionn
  mu.nom=p.nom||"";muSave();curT="Minuteur";render()}
 function muRm(){const p=mu.prog.find(x=>x.id==muSel);if(!p){alert("Sélectionnez d'abord une séance dans le tableau.");return}
  if(!confirm(`Supprimer définitivement « ${p.nom} » de la bibliothèque ?`))return;mu.prog=mu.prog.filter(x=>x.id!=p.id);muSel=null;muSave();render()}
-// Minuteur plein écran
-const muAudio=()=>muAudio.a||(muAudio.a=new (window.AudioContext||window.webkitAudioContext)());
-function muBip(n=1){try{const A=muAudio();for(let k=0;k<n;k++){const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+k*.14;o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+.1)}}catch(e){}}
+// Minuteur plein écran (bips : voir « Sons »)
 function muLaunch(){let ex;try{ex=muData()}catch(e){alert(e.message);return}
- muSave();try{muAudio().resume()}catch(e){}
+ muSave();sndUnlock();wlOn();
  MT={ex,i:0,s:1,ph:"travail",rest:ex[0].travail,fait:0,total:ex.reduce((a,x)=>a+muDur(x),0),paused:false,on:true,id:null};
  const d=document.createElement("div");d.id="mu_ov";d.style.cssText="position:fixed;inset:0;background:#F1F3F5;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center";
  d.innerHTML=`<div id="mt_n" style="font-size:26px;font-weight:bold;color:#102A43"></div><div id="mt_p" style="font-size:18px;font-weight:bold"></div><div id="mt_t" style="font-size:84px;font-weight:bold;color:#102A43"></div>
@@ -370,10 +386,10 @@ function muNext(){const e=MT.ex[MT.i];
  else if(MT.s<e.series){MT.s++;MT.ph="travail";MT.rest=e.travail;muShow()}
  else{muBip(3);MT.i++;if(MT.i>=MT.ex.length){muEnd();return}MT.s=1;MT.ph="travail";MT.rest=MT.ex[MT.i].travail;muShow()}
  MT.id=setTimeout(muTick,1000)}
-function muEnd(){MT.on=false;$("#mt_n").textContent="Séance terminée !";$("#mt_p").textContent="BRAVO — TOUS LES EXERCICES SONT TERMINÉS";$("#mt_t").textContent="00:00";
+function muEnd(){MT.on=false;wlOff();$("#mt_n").textContent="Séance terminée !";$("#mt_p").textContent="BRAVO — TOUS LES EXERCICES SONT TERMINÉS";$("#mt_t").textContent="00:00";
  $("#mt_b").style.width="100%";$("#mt_d").textContent="Durée prévue : "+muFmt(MT.total)}
 function muPause(){if(!MT||!MT.on)return;MT.paused=!MT.paused;$("#mt_pause").textContent=MT.paused?"▶ Reprendre":"Ⅱ Pause";if(MT.paused)clearTimeout(MT.id);else muTick()}
-function muStop(){if(MT){MT.on=false;clearTimeout(MT.id)}MT=null;const o=$("#mu_ov");if(o)o.remove()}
+function muStop(){wlOff();if(MT){MT.on=false;clearTimeout(MT.id)}MT=null;const o=$("#mu_ov");if(o)o.remove()}
 
 // ---------- Onglet : Entraînement vélo ----------
 const gi=id=>document.getElementById(id);
@@ -519,14 +535,14 @@ function pgVam(){setTimeout(vmInit);
  <h3>3. HISTORIQUE DES ÉPREUVES</h3><p class="sub"><i>Les tests terminés sont conservés dans ce navigateur. Le bouton Stop clôture l'épreuve et archive les résultats.</i></p><div id="vm_hist"></div><div id="vm_det"></div>
  <div class="saisie noprint"><button class="btn" style="background:#B42318" onclick="vmDel()">🗑 Supprimer le test sélectionné</button><button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>`}
 function vmInit(){const a=gi("vm_b1");if(!a)return;a.disabled=VM.run;gi("vm_b2").disabled=!VM.run;gi("vm_b3").disabled=!VM.run;vmRes();vmAn();vmHist()}
-function vmStart(){if(VM.run)return;try{muAudio().resume()}catch(e){}
+function vmStart(){if(VM.run)return;sndUnlock();wlOn();
  VM.res=[];VM.tid=null;VM.n=0;VM.el=0;VM.last=0;VM.t0=performance.now();VM.run=true;muBip(3);vmInit();vmTick()}
 function vmTick(){if(!VM.run)return;VM.el=(performance.now()-VM.t0)/1000;const d=vmDist(VM.el),ps=Math.floor(d/20);
  if(ps>VM.last){muBip();VM.last=ps}
  const[sp,st]=vmSS(VM.el),sv=fr(sp,1);setT("vm_sp",sv+" km/h");setT("vm_st","Palier "+st);setT("vm_tm",vmF(VM.el));setT("vm_cs",sv);setT("vm_cg","km/h  •  PALIER "+st);
  const m=gi("vm_run");if(m){const[x,y]=vmPt(d%400,0);m.setAttribute("cx",x);m.setAttribute("cy",y)}
  VM.id=setTimeout(vmTick,40)}
-function vmStop(){if(!VM.run)return;VM.el=(performance.now()-VM.t0)/1000;VM.run=false;clearTimeout(VM.id);
+function vmStop(){if(!VM.run)return;wlOff();VM.el=(performance.now()-VM.t0)/1000;VM.run=false;clearTimeout(VM.id);
  if(VM.res.length){const n=new Date(),t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
   date:`${p2(n.getDate())}/${p2(n.getMonth()+1)}/${n.getFullYear()} ${p2(n.getHours())}:${p2(n.getMinutes())}:${p2(n.getSeconds())}`,
   duration_seconds:+VM.el.toFixed(2),duration:vmF(VM.el),runners:VM.res.map(r=>({...r}))};VH.unshift(t);VM.tid=t.id;vmSaveH()}
@@ -723,7 +739,7 @@ const ot=Object.assign({bike:"",selle_kind:"Route",entrejambe:"82",psi_val:"3.0"
  gn_kind:"Route",gn_w:"75",gn_bw:"10",gn_pw:"28",gn_rim:"21",gn_terrain:"Normal / asphalte",gn_mount:"Tubeless",gn_weather:"Sec",gn_rimtype:"À crochets (Hooked)",gn_prio:"Équilibre",
  lb_nom:"Mon vélo",lb_type:"Route",lb_mount:"Chambre à air",lb_poids:"8,5"},store.get("ot",{}));
 const otSv=()=>store.set("ot",ot),bkSv=()=>store.set("bikes",bikes);
-function otS(k,v){ot[k]=v;otSv();if(otCur)otCur()}
+function otS(k,v){ot[k]=v;otSv();if(k=="gn_w")store.set("gn_w_set",true);if(otCur)otCur()}
 function otBike(n){ot.bike=n;const b=bikes.find(x=>x.nom==n);
  if(b){ot.selle_kind=ot.sl_kind=ot.gn_kind=b.type||"Route";ot.sl_mount=ot.gn_mount=b.montage||"Chambre à air";if(b.poids)ot.gn_bw=String(b.poids).replace(",",".")}otSv();render()}
 const otIn=(l,k,w)=>`<label class="ot">${l}<input type="text" inputmode="decimal" value="${escA(ot[k])}" oninput="otS('${k}',this.value)" style="${w?"max-width:"+w+"px":""}"></label>`;
@@ -760,7 +776,7 @@ function calcGn(){const kg=num(ot.gn_w)+num(ot.gn_bw),w=num(ot.gn_pw),ri=num(ot.
  let av=base*.96*f,ar=base*1.04*f;if(ot.gn_rimtype.startsWith("Sans")){av=Math.min(av,5);ar=Math.min(ar,5)}
  av=Math.max(.5,av);ar=Math.max(.5,ar);
  otOk(`Avant ${fr(av,1)} bar (${Math.round(av*14.5038)} PSI) • Arrière ${fr(ar,1)} bar (${Math.round(ar*14.5038)} PSI)`);return{avant:Math.round(av*10)/10,arriere:Math.round(ar*10)/10}}
-function pgGn(){otCur=calcGn;setTimeout(calcGn);
+function pgGn(){gnAth();otCur=calcGn;setTimeout(calcGn);
  return `<h2>GONFLAGE</h2><p class="sub">Estimation indicative de pression à partir du poids, de la largeur de pneu, de la pratique, du terrain, du montage et de la jante. Vérifiez toujours les limites du fabricant.</p>${otBikeSel()}${otSel("Pratique","gn_kind",TYPES_V)}
  ${otIn("Poids cycliste (kg)","gn_w",160)}${otIn("Poids vélo + équipement (kg)","gn_bw",160)}${otIn("Largeur pneu mesurée (mm)","gn_pw",160)}${otIn("Largeur interne jante (mm)","gn_rim",160)}
  ${otSel("Terrain","gn_terrain",["Lisse / vélodrome","Normal / asphalte","Abîmé / pavés"])}${otSel("Montage","gn_mount",MONT)}${otSel("Météo","gn_weather",["Sec","Pluie"])}${otSel("Type de jante","gn_rimtype",["À crochets (Hooked)","Sans crochets (Hookless)"])}${otSel("Priorité","gn_prio",["Performance (+ vitesse)","Équilibre","Confort (+ grip)"])}
@@ -788,9 +804,9 @@ function iceS(k,v){ice[k]=v.trim();store.set("ice",ice)}
 function pgIce(){otCur=null;
  return `<div class="saisie" style="justify-content:space-between"><h2 style="margin:0">CARTE ICE (EN CAS D'URGENCE)</h2><button class="btn" style="background:#167D45" onclick="icePrint()">📄 Imprimer la carte</button></div>
  <p class="sub">Les informations sont sauvegardées automatiquement dans ce navigateur uniquement : elles ne sont ni publiées ni envoyées sur un serveur. Évitez de les saisir sur un appareil partagé.</p>
- <div class="zone">${ICEF.map(([k,l])=>`<label class="crf" style="min-width:200px">${l}<input type="text" value="${escA(ice[k]||"")}" oninput="iceS('${k}',this.value)"></label>`).join("")}</div>
+ <div class="zone">${ICEF.map(([k,l])=>`<label class="crf" style="min-width:200px">${l}<input type="text" value="${escA(iceVal(k))}" oninput="iceS('${k}',this.value)"></label>`).join("")}</div>
  <p class="sub"><i>La carte s'imprime au format pliable 85,6 × 108 mm (imprimer à 100 %, plier sur le trait). Un QR code reprend les informations saisies.</i></p>`}
-function icePrint(){const d=ice,v=k=>esc(d[k]||"—");
+function icePrint(){const d={};ICEF.forEach(([k])=>{d[k]=iceVal(k)});const v=k=>esc(d[k]||"—");
  const old=gi("ice_print");if(old)old.remove();const el=document.createElement("div");el.id="ice_print";
  el.innerHTML=`<div class="ice"><div class="top"><div style="font-size:23pt;font-weight:bold;font-style:italic">I.C.E.</div><div style="position:absolute;right:5mm;top:4mm;text-align:right;font-size:5.5pt;font-weight:bold">IN CASE OF EMERGENCY<br>EN CAS D’URGENCE</div>
  <div style="display:flex;gap:3mm;align-items:center;margin:2mm 0"><div style="background:#fff;color:#B5122A;border-radius:1.3mm;padding:1mm 3mm;text-align:center;font-weight:bold;font-size:5pt">URGENCES<div style="font-size:11pt">112</div></div><div id="ice_qr" style="background:#fff;padding:1mm;width:19mm;height:19mm;box-sizing:border-box"></div></div>
@@ -1135,7 +1151,7 @@ function crGpxClear(){G[crM]=null;try{localStorage.removeItem("triperf_gpx_"+crM
  if(store.get("crcalc_"+m,false)){try{R[m]=crCalc(m,CR[m])}catch(e){}}});
 
 // ---------- Infos application, sauvegarde, À propos, Lisez-moi ----------
-const APP={nom:"TRI'PERF",sous:"Entraînement • Performance • Progression",version:"1.0",date:"09/12/2026",base:"TRIPERF V49 (application Python)",auteur:""};
+const APP={nom:"TRI'PERF",sous:"Entraînement • Performance • Progression",version:"1.1",date:"09/12/2026",base:"TRIPERF V49 (application Python)",auteur:""};
 const prHead=t=>`<div style="display:flex;justify-content:space-between;align-items:center;background:#102A43;color:#fff;padding:10px 14px;border-bottom:4px solid #F59E0B;border-radius:4px;margin-bottom:10px;font-family:Arial,sans-serif"><span><b style="font-size:18px">TRI'PERF</b> &nbsp; ${esc(t)}</span><span style="font-size:12px">${new Date().toLocaleDateString("fr-FR")}</span></div>`;
 const bkKeys=()=>{const o=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("triperf_"))o.push(k)}return o};
 function bkExport(){const o={app:"TRIPERF",version:APP.version,date:new Date().toISOString(),data:{}};
@@ -1162,23 +1178,97 @@ function pgReadme(){return `<div class="doc"><h2>LISEZ-MOI — Guide d'utilisati
 <details open><summary>1. Premiers pas</summary><p>Le menu de gauche regroupe les disciplines (Course à pied, Vélo, Triathlon, Musculation, Coach, Outils). Chaque discipline propose ses onglets en haut de la page. Sur téléphone, le menu s'affiche en haut de l'écran.</p><ul><li>Saisissez vos valeurs : les résultats se mettent à jour pendant la frappe ou au clic sur « Calculer / Actualiser ».</li><li>Vos saisies sont <b>mémorisées automatiquement</b> : à la prochaine visite, vous retrouvez votre dernière page, votre VMA, votre FTP, vos séances, etc.</li><li>Le bouton « 📄 Imprimer / PDF » produit un document en couleur : choisissez « Enregistrer au format PDF » dans la fenêtre d'impression.</li></ul></details>
 <details><summary>2. Vos données et la confidentialité</summary><ul><li>Tout fonctionne dans votre navigateur : aucune donnée n'est envoyée à un serveur, hormis les requêtes de cartes et de météo (position du parcours) et la publication « Export Web » que vous déclenchez vous-même.</li><li>Les données sont propres à <b>l'appareil et au navigateur utilisés</b> : elles ne suivent pas sur un autre appareil. En navigation privée ou après un effacement de l'historique, elles sont perdues.</li><li>Menu <b>À propos</b> : « Sauvegarder mes données » crée un fichier à conserver, « Restaurer » le recharge (par exemple sur un autre appareil), « Effacer » vide tout.</li><li>Le fichier <b>Coach.xlsx</b> est lu à chaque visite et n'est jamais enregistré.</li></ul></details>
 <details><summary>3. Course à pied</summary><ul><li><b>Tableau des allures</b> : temps théoriques sur 5 km, 10 km, semi et marathon pour des vitesses de 9 à 20 km/h.</li><li><b>Calculateur VMA</b> : saisissez votre VMA pour obtenir vos allures d'entraînement (sprint, VMA, SV1, SV2, endurance), les temps par distance et les distances par durée.</li><li><b>Estimation CAP</b> : temps estimés sur 4 distances ; « Voir km » affiche les passages kilométriques.</li><li><b>Course</b> : planificateur de course. Renseignez distance, objectif de temps, date et heure de départ, km de focus et de ravitaillements (séparés par « ; »), durée de ravitaillement et allure maximale, puis « Calculer ». Choisissez un fichier <code>.gpx</code> pour afficher la carte et le profil d'altitude, et « Actualiser la météo » pour la prévision horaire (16 jours maximum).</li></ul></details>
-<details><summary>4. Vélo</summary><ul><li><b>Zone FTP</b> : saisissez votre FTP pour obtenir les 7 zones de puissance.</li><li><b>PMA</b> : à partir de votre PMA et de deux efforts maximaux, TRI'PERF estime votre puissance critique (CP), W′ et l'échelle d'intensités I1 à I7.</li><li><b>Course</b> : même planificateur qu'à pied, avec une fourchette de vitesses moyennes et des passages tous les 5 km.</li><li><b>Entraînement</b> : construisez une séance (échauffement, blocs de fractionné, récupérations), visualisez le profil de puissance, exportez le plan vers Intervals.icu ou imprimez-le. <b>Bibliothèque</b> : enregistrez et rechargez vos séances.</li></ul></details>
+<details><summary>4. Vélo</summary><ul><li><b>Tableau des vitesses</b> : temps théoriques de 5 à 120 km pour des vitesses moyennes de 18 à 40 km/h (pas de 1 ou 0,5 km/h). Le bouton « Imprimer / PDF » produit une page en paysage.</li><li><b>Zone FTP</b> : saisissez votre FTP pour obtenir les 7 zones de puissance.</li><li><b>PMA</b> : à partir de votre PMA et de deux efforts maximaux, TRI'PERF estime votre puissance critique (CP), W′ et l'échelle d'intensités I1 à I7.</li><li><b>Course</b> : même planificateur qu'à pied, avec une fourchette de vitesses moyennes et des passages tous les 5 km.</li><li><b>Entraînement</b> : construisez une séance (échauffement, blocs de fractionné, récupérations), visualisez le profil de puissance, exportez le plan vers Intervals.icu ou imprimez-le. <b>Bibliothèque</b> : enregistrez et rechargez vos séances.</li></ul></details>
 <details><summary>5. Triathlon</summary><p>Choisissez le format (XS à XL). Modifiez soit l'allure ou la vitesse, soit directement le temps de chaque discipline : l'autre valeur est recalculée, avec les transitions T1 et T2 et le temps total.</p></details>
 <details><summary>6. Musculation</summary><ul><li><b>Minuteur</b> : définissez vos exercices (séries, temps de travail et de repos) puis « Lancer séance » : minuteur plein écran avec bips sonores (pensez à activer le son).</li><li><b>Programmes</b> : retrouvez, rechargez ou supprimez vos séances enregistrées.</li></ul></details>
 <details><summary>7. Coach</summary><ol><li>Cliquez sur « 📂 Charger Coach.xlsx » et choisissez votre fichier (feuilles Suivi, Course, Objectifs, Entrainements).</li><li><b>Objectifs</b> : échéances à venir et courses réalisées comparées au temps prédit par la VMA. <b>Tests VMA</b> : historique par coureur, un clic sur un nom isole sa courbe. <b>Entraînement</b> : séances filtrables par date, type et coureur. <b>Synthèse coureur</b> : fiche complète d'un coureur.</li><li><b>Séances hebdo</b> : préparez trois séances, exportez-les vers Intervals.icu, générez la version par coureur (selon la VMA) ou le PDF de la semaine. <b>Bibliothèque entraînements</b> : séances enregistrées.</li><li><b>Export Web</b> : crée une page publique d'une séance (sans nom de coureur). Renseignez d'abord le panneau « Publication web » (propriétaire, dépôt GitHub et jeton) pour la publier automatiquement ; sans jeton, la page est téléchargée pour que vous la déposiez à la racine du dépôt. Le lien s'affiche sous la séance.</li><li><b>Vameval</b> : test de piste avec chrono, bips et enregistrement des coureurs ; les épreuves terminées sont archivées dans l'historique.</li></ol></details>
 <details><summary>8. Outils</summary><ul><li><b>Carte ICE</b> : informations d'urgence imprimables au format carte pliable avec QR code (données conservées uniquement sur votre appareil).</li><li><b>Hauteur de selle</b>, <b>Conversion PSI–Bar</b>, <b>Préventif pneus</b>, <b>Gonflage</b> : estimations indicatives selon le type de vélo, le montage et les mesures saisies.</li><li><b>Bibliothèque vélo</b> : enregistrez vos vélos ; ils se chargent dans les autres outils et reçoivent les réglages que vous sauvegardez.</li></ul></details>
-<details><summary>9. Mettre le site en ligne (GitHub Pages)</summary><ol><li>Dans votre dépôt <code>votre-pseudo.github.io</code>, cliquez sur « Add file → Upload files ».</li><li>Déposez <code>index.html</code> (obligatoire) ainsi que les fichiers d'icône <code>favicon.ico</code>, <code>apple-touch-icon.png</code>, <code>icon-192.png</code>, <code>icon-512.png</code> et <code>manifest.webmanifest</code> (facultatifs : ils servent à l'icône sur téléphone et à l'installation comme application).</li><li>Validez avec « Commit changes » et patientez 1 à 2 minutes.</li></ol><p><b>N'y déposez jamais Coach.xlsx</b> : un dépôt gratuit est public.</p></details>
-<details><summary>10. Dépannage</summary><ul><li><b>La carte, la météo ou la lecture d'Excel ne fonctionnent pas</b> : ces fonctions utilisent Internet (cartes, météo, bibliothèques). Vérifiez votre connexion.</li><li><b>La météo n'est pas disponible</b> : les prévisions horaires couvrent environ 16 jours ; la course doit être proche.</li><li><b>Pas de bips</b> : vérifiez le volume et le mode silencieux, puis relancez le minuteur par un clic.</li><li><b>Mes données ont disparu</b> : elles sont liées au navigateur ; restaurez une sauvegarde depuis le menu À propos.</li><li><b>Le PDF est sans couleurs</b> : dans la fenêtre d'impression, activez l'option « Graphiques d'arrière-plan ».</li></ul></details></div>`}
+<details><summary>9. Paramètres</summary><ul><li><b>Écran</b> : thème clair, sombre ou « Système » (suit votre appareil). Les PDF restent en couleurs sur fond blanc.</li><li><b>Athlète</b> : nom, prénom, date de naissance, poids et taille, enregistrés automatiquement sur cet appareil. Ils préremplissent la carte ICE et le poids du cycliste dans l'outil Gonflage.</li><li><b>Sons</b> : activer les bips, régler le volume, la vibration (Android) et le maintien de l'écran allumé ; boutons de test.</li></ul></details>
+<details><summary>10. Mettre le site en ligne (GitHub Pages)</summary><ol><li>Dans votre dépôt <code>votre-pseudo.github.io</code>, cliquez sur « Add file → Upload files ».</li><li>Déposez <code>index.html</code> (obligatoire) ainsi que les fichiers d'icône <code>favicon.ico</code>, <code>apple-touch-icon.png</code>, <code>icon-192.png</code>, <code>icon-512.png</code> et <code>manifest.webmanifest</code> (facultatifs : ils servent à l'icône sur téléphone et à l'installation comme application).</li><li>Validez avec « Commit changes » et patientez 1 à 2 minutes.</li></ol><p><b>N'y déposez jamais Coach.xlsx</b> : un dépôt gratuit est public.</p></details>
+<details><summary>11. Dépannage</summary><ul><li><b>La carte, la météo ou la lecture d'Excel ne fonctionnent pas</b> : ces fonctions utilisent Internet (cartes, météo, bibliothèques). Vérifiez votre connexion.</li><li><b>La météo n'est pas disponible</b> : les prévisions horaires couvrent environ 16 jours ; la course doit être proche.</li><li><b>Pas de bips sur téléphone</b> : touchez l'écran une fois, montez le volume « médias », désactivez le mode silencieux, puis utilisez Paramètres → Sons → « Tester un bip ». Laissez l'écran allumé pendant un test : l'application demande au téléphone de ne pas se mettre en veille, mais un verrouillage manuel coupe les bips.</li><li><b>Mes données ont disparu</b> : elles sont liées au navigateur ; restaurez une sauvegarde depuis le menu À propos.</li><li><b>Le PDF est sans couleurs</b> : dans la fenêtre d'impression, activez l'option « Graphiques d'arrière-plan ».</li></ul></details></div>`}
+
+// ---------- Sons (bips) compatibles téléphones, écran maintenu allumé ----------
+const snd=Object.assign({on:true,vol:.85,vib:true,wake:true},store.get("snd",{}));
+let sndEl=null,sndCtx=null,sndUnl=false,sndKey="",sndC={};
+const muAudio=()=>{sndCtx=sndCtx||new (window.AudioContext||window.webkitAudioContext)();return sndCtx};
+function sndWavUri(n,silent){const key=silent?"s":n+"|"+snd.vol;if(sndC[key])return sndC[key];
+ const sr=22050,bl=Math.round(.14*sr),gp=Math.round(.10*sr),len=silent?Math.round(.05*sr):n*bl+(n-1)*gp,amp=silent?0:Math.max(.05,Math.min(1,snd.vol))*.9*32767,pcm=new Int16Array(len),fd=.008*sr;
+ if(!silent)for(let k=0;k<n;k++)for(let i=0;i<bl;i++)pcm[k*(bl+gp)+i]=Math.round(amp*Math.min(1,i/fd,(bl-1-i)/fd)*Math.sin(2*Math.PI*1000*i/sr));
+ const b=new ArrayBuffer(44+len*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,"RIFF");v.setUint32(4,36+len*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,len*2,true);
+ for(let i=0;i<len;i++)v.setInt16(44+i*2,pcm[i],true);
+ let bin="";const u=new Uint8Array(b);for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+ return sndC[key]="data:audio/wav;base64,"+btoa(bin)}
+function sndUnlock(){if(sndUnl)return;sndUnl=true;
+ try{const A=window.AudioContext||window.webkitAudioContext;if(A){const c=muAudio();if(c.resume)c.resume();const bf=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=bf;s.connect(c.destination);s.start(0)}}catch(e){}
+ try{sndEl=sndEl||new Audio();sndEl.src=sndWavUri(0,true);sndKey="s";const p=sndEl.play();if(p&&p.catch)p.catch(e=>{if(!e||e.name!="AbortError")sndUnl=false})}catch(e){sndUnl=false}}
+["pointerdown","touchend","click","keydown"].forEach(ev=>document.addEventListener(ev,sndUnlock,{passive:true}));
+function sndFb(n){try{const A=muAudio();if(A.state=="suspended"&&A.resume)A.resume();for(let k=0;k<n;k++){const o=A.createOscillator(),g=A.createGain(),t=A.currentTime+k*.24;o.frequency.value=1000;g.gain.value=.25*snd.vol;o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+.14)}}catch(e){}}
+function muBip(n=1){if(!snd.on)return;n=Math.max(1,Math.min(3,n|0||1));
+ if(snd.vib&&navigator.vibrate){try{navigator.vibrate(n==1?120:n==2?[120,80,120]:[120,80,120,80,120])}catch(e){}}
+ try{sndEl=sndEl||new Audio();const key=n+"|"+snd.vol;if(sndKey!=key){sndEl.src=sndWavUri(n);sndKey=key}else sndEl.currentTime=0;
+  const p=sndEl.play();if(p&&p.catch)p.catch(e=>{if(!e||e.name!="AbortError")sndFb(n)})}catch(e){sndFb(n)}}
+let wlk=null;
+async function wlOn(){if(!snd.wake)return;try{if(navigator.wakeLock&&!wlk){wlk=await navigator.wakeLock.request("screen");wlk.addEventListener("release",()=>{wlk=null})}}catch(e){}}
+function wlOff(){try{if(wlk){wlk.release();wlk=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible"&&((MT&&MT.on)||VM.run))wlOn()});
+
+// ---------- Vélo : tableau des vitesses ----------
+const VIT_D=[5,10,15,20,30,40,50,60,70,80,90,100,110,120];
+function vitStep(v){store.set("vit_step",+v);render()}
+function vitPrint(){document.body.classList.add("vitprint");const st=document.createElement("style");st.id="pgland";st.textContent="@page{size:A4 landscape;margin:10mm}";document.head.appendChild(st);
+ window.addEventListener("afterprint",()=>{const e=gi("pgland");if(e)e.remove();document.body.classList.remove("vitprint")},{once:true});setTimeout(()=>window.print(),150)}
+const vitFt=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),r=t%60;return h?`${h}h${p2(m)}'${p2(r)}"`:`${m}'${p2(r)}"`};
+function pgVit(){const st=store.get("vit_step",1),n=Math.round((40-18)/st),rows=[];
+ for(let k=0;k<=n;k++){const v=18+k*st;rows.push(`<tr><td class="vc">${fr(v,st<1?1:0)}</td>${VIT_D.map((d,j)=>`<td${j==7?' class="vg"':""}>${vitFt(d*3600/v)}</td>`).join("")}</tr>`)}
+ return `<h2>TABLEAU DES VITESSES — TEMPS SELON LA DISTANCE</h2><p class="sub">Temps théoriques à vitesse moyenne constante (h = heures, ' = minutes, " = secondes).</p>
+ <div class="saisie noprint"><label style="font-weight:bold">Pas : <select onchange="vitStep(this.value)" style="font-size:15px;padding:6px"><option value="1"${st==1?" selected":""}>1 km/h</option><option value="0.5"${st==.5?" selected":""}>0,5 km/h</option></select></label><button class="btn" onclick="vitPrint()">📄 Imprimer / PDF</button></div>
+ <div class="vt"><table><thead><tr><th rowspan="2" class="vc">Vitesse<br><small>km/h</small></th><th colspan="7" style="background:#1F4E79">Distances courtes</th><th colspan="7" style="background:#7A3E9D">Longues distances</th></tr>
+ <tr>${VIT_D.map((d,j)=>`<th class="${j<7?"va":"vb"}${j==7?" vg":""}">${d} km</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>
+ <p class="sub"><i>Lecture : à 30 km/h, 50 km se parcourent en 1h40'00".</i></p>`}
+
+// ---------- Paramètres : écran, athlète, sons ----------
+function themeApply(){const t=store.get("theme","clair"),mq=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null,d=t=="sombre"||(t=="systeme"&&!!mq&&mq.matches);
+ document.documentElement.classList.toggle("dark",d);const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",d?"#0B1118":"#102A43")}
+try{const mq=window.matchMedia("(prefers-color-scheme: dark)");if(mq.addEventListener)mq.addEventListener("change",themeApply);else if(mq.addListener)mq.addListener(themeApply)}catch(e){}
+themeApply();
+function themeSet(v){store.set("theme",v);themeApply();render()}
+function pgEcran(){const t=store.get("theme","clair");
+ const o=(v,ic,l,d)=>`<label class="zone" style="cursor:pointer;display:flex;align-items:center;gap:12px;${t==v?"outline:3px solid #F59E0B":""}"><input type="radio" name="theme" ${t==v?"checked":""} onchange="themeSet('${v}')" style="width:20px;height:20px"><span style="font-size:26px">${ic}</span><span><b>${l}</b><br><small style="color:#627D98">${d}</small></span></label>`;
+ return `<h2>Écran</h2><p class="sub">Choisissez l'apparence de l'application. Le réglage est mémorisé sur cet appareil.</p>`+
+  o("clair","☀️","Clair","Fond clair, idéal en pleine lumière")+o("sombre","🌙","Sombre","Fond sombre, plus confortable le soir ou en salle")+o("systeme","🖥","Système","Suit automatiquement le réglage clair / sombre de votre appareil")+
+  `<p class="sub"><i>Les impressions et les PDF restent toujours en couleurs sur fond blanc.</i></p>`}
+const ath=Object.assign({nom:"",prenom:"",naissance:"",poids:"",taille:""},store.get("athlete",{}));
+function athAge(){const el=gi("ath_age");if(!el)return;const n=ath.naissance;if(!/^\d{4}-\d{2}-\d{2}$/.test(n)){el.textContent="";return}
+ const[y,m,d]=n.split("-").map(Number),t=new Date();let a=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1==m&&t.getDate()<d))a--;el.textContent=a>=0&&a<120?`Âge : ${a} ans`:""}
+function athS(k,v){ath[k]=v.trim();store.set("athlete",ath);athAge()}
+function pgAthlete(){setTimeout(athAge);
+ const f=(l,k,t,ph,w)=>`<label class="crf" style="min-width:160px;max-width:${w||260}px">${l}<input type="${t||"text"}" value="${escA(ath[k]||"")}"${ph?` placeholder="${ph}"`:""}${k=="poids"||k=="taille"?' inputmode="decimal"':""} oninput="athS('${k}',this.value)"></label>`;
+ return `<h2>Athlète</h2><p class="sub">Vos informations sont enregistrées automatiquement sur cet appareil (elles ne sont jamais envoyées sur Internet).</p>
+ <div class="zone">${f("Nom","nom")}${f("Prénom","prenom")}${f("Date de naissance","naissance","date")}</div>
+ <div class="zone">${f("Poids (kg)","poids","text","ex. 72,5",160)}${f("Taille (cm)","taille","text","ex. 178",160)}<b id="ath_age" style="color:#102A43"></b></div>
+ <p class="sub" style="text-align:left"><i>Ces informations préremplissent la carte ICE (nom, prénom, date de naissance) et le poids du cycliste dans l'outil Gonflage, tant que vous ne les modifiez pas directement dans ces outils.</i></p>`}
+const iceVal=k=>{if(ice[k])return ice[k];if(k=="nom")return ath.nom||"";if(k=="prenom")return ath.prenom||"";if(k=="naissance"&&/^\d{4}-\d{2}-\d{2}$/.test(ath.naissance||"")){const[y,m,d]=ath.naissance.split("-");return `${d}/${m}/${y}`}return ""};
+function gnAth(){if(!store.get("gn_w_set",false)&&num(ath.poids)>0)ot.gn_w=String(ath.poids)}
+function sndS(k,v){snd[k]=v;if(k=="vol"){sndC={};sndKey=""}store.set("snd",snd)}
+function pgSons(){return `<h2>Sons</h2><p class="sub">Bips du minuteur de musculation et du test Vameval.</p>
+ <div class="zone" style="display:block;line-height:2.4"><label style="font-size:15px"><input type="checkbox" ${snd.on?"checked":""} onchange="sndS('on',this.checked)"> Bips activés</label><br>
+ <label style="font-size:15px">Volume : <input type="range" min="20" max="100" value="${Math.round(snd.vol*100)}" oninput="sndS('vol',this.value/100)" style="vertical-align:middle;width:220px"></label><br>
+ <label style="font-size:15px"><input type="checkbox" ${snd.vib?"checked":""} onchange="sndS('vib',this.checked)"> Vibration en même temps que le bip (téléphones Android)</label><br>
+ <label style="font-size:15px"><input type="checkbox" ${snd.wake?"checked":""} onchange="sndS('wake',this.checked)"> Garder l'écran allumé pendant un test Vameval ou une séance de musculation</label></div>
+ <div class="saisie"><button class="btn" onclick="sndUnlock();muBip(1)">🔔 Tester un bip</button><button class="btn" style="background:#E8EEF4;color:#102A43" onclick="sndUnlock();muBip(3)">🔔🔔🔔 Tester 3 bips</button></div>
+ <p class="sub" style="text-align:left">Si vous n'entendez rien sur téléphone : montez le volume « médias », désactivez le mode silencieux, touchez l'écran une fois puis refaites le test.</p>`}
 
 // ---------- Navigation ----------
 const soon=n=>()=>`<div class="soon"><h2>${n}</h2><p>Cet onglet sera converti dans une prochaine étape.</p></div>`;
 const MENU={
  "🏃 Course à pied":{"Tableau des allures":pgAllures,"Calculateur VMA":pgVMA,"Estimation CAP":pgCAP,"Course":()=>pgCourse("cap")},
- "🚴 Vélo":{"Zone FTP":pgFTP,"PMA":pgPMA,"Course":()=>pgCourse("velo"),"Entraînement":pgEv,"Bibliothèque":pgEvLib},
+ "🚴 Vélo":{"Tableau des vitesses":pgVit,"Zone FTP":pgFTP,"PMA":pgPMA,"Course":()=>pgCourse("velo"),"Entraînement":pgEv,"Bibliothèque":pgEvLib},
  "🏊 Triathlon":{"Estimation Triathlon":pgTri},
  "💪 Musculation":{"Minuteur":pgMuTimer,"Programmes":pgMuProg},
  "🎯 Coach":{"Coach":pgCoach,"Vameval":pgVam},
  "🧰 Outils":{"Carte ICE":pgIce,"Hauteur de selle":pgSelle,"Conversion PSI–Bar":pgPsi,"Préventif pneus":pgSeal,"Gonflage":pgGn,"Bibliothèque vélo":pgLib},
+ "⚙️ Paramètres":{"Écran":pgEcran,"Athlète":pgAthlete,"Sons":pgSons},
  "📖 Lisez-moi":{"Lisez-moi":pgReadme},
  "ℹ️ À propos":{"À propos":pgAbout}};
 let curD=store.get("disc",Object.keys(MENU)[0]),curT=store.get("tab_"+curD,null);
@@ -1191,7 +1281,7 @@ function render(){
  $("#page").innerHTML=MENU[curD][curT]();
 }
 Object.keys(MENU).forEach(d=>{const b=document.createElement("button");b.textContent=d;b.dataset.d=d;
- b.onclick=()=>{curD=d;curT=store.get("tab_"+d,null);store.set("disc",d);render()};if(d.includes("Lisez"))b.style.marginTop="22px";$("#nav").appendChild(b)});
+ b.onclick=()=>{curD=d;curT=store.get("tab_"+d,null);store.set("disc",d);render()};if(d.includes("Paramètres"))b.classList.add("sep");$("#nav").appendChild(b)});
 render();
 </script>
 </body>
