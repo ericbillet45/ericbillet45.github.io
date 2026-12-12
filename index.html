@@ -78,12 +78,19 @@ body{padding-bottom:8mm}.shell{display:block!important;min-height:0!important}ht
 .card{border-top:4px solid #F59E0B!important;padding:4px 0 0!important}body.vitprint{padding-bottom:0!important}
 h2{color:#102A43;border-bottom:3px solid #F59E0B;padding-bottom:4px}
 h3{color:#fff!important;background:#1F4E79;padding:5px 10px;border-radius:3px;font-size:13px}
-th{background:#1F4E79!important}tr{page-break-inside:avoid}
+th{background:#1F4E79!important}tr{page-break-inside:avoid}.wrap{overflow:visible!important}table{font-size:10.5px}th,td{padding:5px 4px!important}td{white-space:normal!important}svg{max-width:100%}
 .total{background:#1F4E79!important}.rbar{background:#E3EEF8!important;border-left:4px solid #F59E0B}
 }
 .doc h3{margin:16px 0 4px;color:#1F4E79}.doc details{background:#F7FAFC;border:1px solid #DCE3EA;border-radius:6px;margin:8px 0;padding:6px 12px}.doc summary{cursor:pointer;font-weight:bold;font-size:15px;padding:4px 0;color:#102A43}
 .doc p,.doc li{font-size:14px;line-height:1.55}.doc code{background:#EAF2F8;padding:1px 5px;border-radius:3px}
-.zone input[type=checkbox],.zone input[type=radio]{width:auto;padding:0;margin:0 8px 0 0;vertical-align:middle}.zone input[type=range]{padding:0;border:0}.vt+.sub{margin-top:10px}aside button.sep{margin-top:22px}.vt{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.zone input[type=checkbox],.zone input[type=radio]{width:auto;padding:0;margin:0 8px 0 0;vertical-align:middle}.zone input[type=range]{padding:0;border:0}.tls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.tl{border-radius:10px;padding:10px 6px;color:#fff;text-align:center;box-shadow:0 2px 6px rgba(16,42,67,.18)}
+.tl .ti{font-size:22px}.tl .tv{font-size:19px;font-weight:bold;margin:2px 0}.tl .tb{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.4px;opacity:.95}.tl .ts{font-size:10.5px;opacity:.88;margin-top:3px}
+.th{margin:6px 0;font-size:14px;color:#334E68}.wvi{background:none;border:0}
+.tn{display:flex;gap:10px;align-items:flex-start;border:1px solid #DCE3EA;border-left:5px solid #F59E0B;border-radius:6px;padding:9px 12px;margin:7px 0;background:#FBFCFD}.tn .ti{font-size:26px}.tn b{color:#102A43}.tn div{font-size:14px;line-height:1.5}
+@media(max-width:1000px){.tls{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
+@media print{.tls{grid-template-columns:repeat(7,1fr)!important}.tl .tv{font-size:15px}}
+.vt+.sub{margin-top:10px}aside button.sep{margin-top:22px}.vt{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
 .vt table{border-collapse:separate;border-spacing:0;font-size:13px;min-width:1000px}
 .vt th,.vt td{padding:7px 9px;border-bottom:1px solid #E4E9EE;border-right:1px solid #EEF2F6}
 .vt thead th{position:sticky;top:0;z-index:3;height:34px;box-sizing:border-box;background:#34495E;color:#fff}
@@ -620,11 +627,11 @@ function crCalc(mode,s){
   let tl=0;if(mode=="velo")for(let j=0;j<=i;j++)tl+=lg[j]*alm[j];
   const rp=[...rav].some(r=>Math.abs(r-km)<.001),tr=rp?dr:0,v=3600/al[i];
   lignes.push({km,longueur:lg[i],temps_km:lg[i]*al[i],allure:al[i],vitesse:v,vitesse_min:mode=="velo"?vmin:v,vitesse_max:mode=="velo"?vmax:v,
-   cumule:tcc+rcc,heure:crHM(dep+tcc+rcc),heure_max:crHM(dep+tcc+rcc),heure_min:crHM(dep+(mode=="velo"?tl:tcc)+rcc),
+   cumule:tcc+rcc,cumule_min:(mode=="velo"?tl:tcc)+rcc,heure:crHM(dep+tcc+rcc),heure_max:crHM(dep+tcc+rcc),heure_min:crHM(dep+(mode=="velo"?tl:tcc)+rcc),
    ravito:tr?crFd(tr):"—",ravito_present:rp,focus:[...focus].some(f=>Math.abs(km-f)<.001)});
   rcc+=tr});
  const reel=tcc+rcc,base={nom:(s.nom||"").trim()||"Course",distance:dist,date:s.date,depart:crHM(dep).slice(0,5),arrivee:crHM(dep+reel),arrivee_s:reel,ravitos:rav.size,temps_ravito:totRav,focus:[...focus].sort((a,b)=>a-b)};
- if(mode=="velo"){const lent=lg.reduce((a,l,j)=>a+l*alm[j],0)+totRav;Object.assign(base,{vitesse_max:vmax,vitesse_min:vmin,arrivee_min:crHM(dep+lent),arrivee_s:Math.max(reel,lent)})}
+ if(mode=="velo"){const lent=lg.reduce((a,l,j)=>a+l*alm[j],0)+totRav;Object.assign(base,{vitesse_max:vmax,vitesse_min:vmin,arrivee_min:crHM(dep+lent),arrivee_s:Math.max(reel,lent),duree_fast:reel,duree_slow:lent})}
  else Object.assign(base,{objectif:obj,temps_estime:reel,allure_max:amax,strategie:s.strategie});
  return {resume:base,lignes,meteo:null}}
 function crGpxRead(txt){const d=new DOMParser().parseFromString(txt,"application/xml");if(d.getElementsByTagName("parsererror").length)throw new Error("Le fichier GPX est illisible.");
@@ -665,25 +672,28 @@ async function crGpx(f){if(!f)return;try{const p=crGpxRead(await f.text());if(p.
 function crGo(){try{R[crM]=crCalc(crM,CR[crM])}catch(e){alert(e.message);return}store.set("crcalc_"+crM,true);crOut()}
 function crTab(t){crT=t;store.set("cr_tab",t);crOut()}
 function crOut(){const el=gi("cr_out");if(!el)return;if(CM){CM.remove();CM=null}
- const mode=crM,r=R[mode];
- if(!r){el.innerHTML=`<div class="rbar">Renseignez les caractéristiques de votre course puis cliquez sur « Calculer ».</div>`+(G[mode]?`<div class="cr-panel"><h3>CARTE DU PARCOURS</h3><div id="crmap" style="height:340px;border:1px solid #DCE3EA"></div><h3>PROFIL ALTIMÉTRIQUE</h3><div class="wrap">${crProf(mode)}</div></div>`:"");if(G[mode])crMap(mode);return}
+ const mode=crM,r=R[mode],velo=mode=="velo";
+ if(!r){el.innerHTML=`<div class="rbar">Renseignez les caractéristiques de votre ${velo?"sortie":"course"} puis cliquez sur « Calculer ».</div>`+(G[mode]?`<div class="cr-panel"><h3>CARTE DU PARCOURS</h3><div id="crmap" style="height:340px;border:1px solid #DCE3EA"></div><h3>PROFIL ALTIMÉTRIQUE</h3><div class="wrap">${crProf(mode)}</div></div>`:"");if(G[mode])crMap(mode);return}
  const x=r.resume,ft=x.focus.length?x.focus.map(k=>"km "+k).join(", "):"aucun";
- const txt=mode=="velo"?`${esc(x.nom)} • ${x.distance} km • Vitesse moyenne : ${x.vitesse_min} à ${x.vitesse_max} km/h • Date : ${x.date.split("-").reverse().join("/")} • Départ : ${x.depart} • Arrivée estimée : ${x.arrivee} à ${x.arrivee_min} • Ravitaillements : ${x.ravitos} • Focus : ${ft}`
-  :`${esc(x.nom)} • ${x.distance} km • Objectif : ${crFd(x.objectif)} • Date : ${x.date.split("-").reverse().join("/")} • Départ : ${x.depart} • Arrivée estimée : ${x.arrivee} (${crFd(x.temps_estime)}) • Stratégie : ${x.strategie} • Allure maximale : ${x.allure_max?crFa(x.allure_max):"non définie"} • Ravitaillements : ${x.ravitos}${x.ravitos?" × "+crFd(x.temps_ravito/x.ravitos):""} • Focus : ${ft}`;
- const tabs=[["meteo","Météo horaire"],["carte","Carte & profil"],["pass",mode=="velo"?"Passages tous les 5 km":"Passages kilométriques"]];
+ const txt=`${esc(x.nom)} • ${x.distance} km • Objectif : ${velo?"":crFd(x.objectif)} • Date : ${x.date.split("-").reverse().join("/")} • Départ : ${x.depart} • Arrivée estimée : ${x.arrivee} (${crFd(x.temps_estime)}) • Stratégie : ${x.strategie} • Allure maximale : ${x.allure_max?crFa(x.allure_max):"non définie"} • Ravitaillements : ${x.ravitos}${x.ravitos?" × "+crFd(x.temps_ravito/x.ravitos):""} • Focus : ${ft}`;
+ const tabs=velo?[["meteo","Météo horaire"],["tenue","Tenue"],["carte","Carte & profil"],["pass","Passages tous les 5 km"]]:[["meteo","Météo horaire"],["carte","Carte & profil"],["pass","Passages kilométriques"]];
+ if(!tabs.some(t=>t[0]==crT))crT=tabs[0][0];
  const rows=r.lignes.map((l,i)=>{const rep=(l.ravito_present?"🍼 ":"")+(l.focus?"📍":"")+(i==r.lignes.length-1?"🏁":"");const km=String(+l.km.toFixed(3));
-  return mode=="velo"?[rep||"—",km,`${+l.longueur.toFixed(3)} km`,`${fr(l.vitesse_min,1)}–${fr(l.vitesse_max,1)} km/h`,l.heure_min,l.heure_max,l.ravito]
+  return velo?[rep||"—",km,`${+l.longueur.toFixed(3)} km`,`${fr(l.vitesse_min,1)}–${fr(l.vitesse_max,1)} km/h`,l.heure_min,l.heure_max,l.ravito]
    :[rep||"—",km,`${+l.longueur.toFixed(3)} km`,crFd(l.temps_km),crFa(l.allure),fr(l.vitesse,2)+" km/h",crFd(l.cumule),l.heure,l.ravito]});
- const heads=mode=="velo"?["Repère","Km","Distance","Vitesse","Heure à vitesse min","Heure à vitesse max","Ravitaillement"]:["Repère","Km","Distance","Temps du km","Allure","Vitesse","Temps cumulé","Heure passage","Ravitaillement"];
+ const heads=velo?["Repère","Km","Distance","Vitesse","Heure à vitesse min","Heure à vitesse max","Ravitaillement"]:["Repère","Km","Distance","Temps du km","Allure","Vitesse","Temps cumulé","Heure passage","Ravitaillement"];
  const tbl=`<div class="wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${r.lignes.map((l,i)=>`<tr>${rows[i].map(c=>`<td${l.focus?' style="background:#F6B26B;color:#432500"':""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
- const mt=r.meteo?`<div class="wrap"><table><thead><tr>${["Heure","Conditions","Température","Vent - direction","Vent - vitesse"].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${r.meteo.map(m=>{
+ const mt=!velo&&r.meteo?`<div class="wrap"><table><thead><tr>${["Heure","Conditions","Température","Vent - direction","Vent - vitesse"].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${r.meteo.map(m=>{
   const bg=[71,73,75,77,85,86].includes(m.code)?"#F0F4FA":[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(m.code)?"#EAF3FA":"";
   return `<tr>${[m.heure,m.conditions,m.temperature,`${crArw(m.deg)}  ${m.direction}`,m.vitesse].map(c=>`<td style="${bg?"background:"+bg:""}">${c}</td>`).join("")}</tr>`}).join("")}</tbody></table></div>`:"";
- const minfo=r.meteo?`Prévision Open-Meteo • point central du parcours (${fr(r.mlat,3)}, ${fr(r.mlon,3)}) • ${r.meteo.length} relevés horaires. Flèche et orientation : direction d'où vient le vent.`:"Cliquez sur « Actualiser la météo » (date, départ et GPX nécessaires, prévisions à 16 jours maximum).";
+ const minfo=velo?(r.wx?`Prévision Open-Meteo le long du parcours : ${r.wx.samp.length} points (environ tous les ${fr(r.resume.distance/(r.wx.samp.length-1),0)} km), heures de passage selon la vitesse moyenne (milieu de la fourchette). Vent de face : composante ≥ 5 km/h dans l'axe de la route.`:"Cliquez sur « Actualiser la météo » (date, départ et GPX nécessaires, prévisions à 16 jours maximum)."):
+  (r.meteo?`Prévision Open-Meteo • point central du parcours (${fr(r.mlat,3)}, ${fr(r.mlon,3)}) • ${r.meteo.length} relevés horaires. Flèche et orientation : direction d'où vient le vent.`:"Cliquez sur « Actualiser la météo » (date, départ et GPX nécessaires, prévisions à 16 jours maximum).");
  const P=(id,h)=>`<div class="cr-panel" style="display:${crT==id?"block":"none"}">${h}</div>`;
- el.innerHTML=`<div class="rbar">${txt}</div><div class="tabs noprint">${tabs.map(([id,l])=>`<button class="${crT==id?"on":""}" onclick="crTab('${id}')">${l}</button>`).join("")}</div>`+
-  P("meteo",`<div class="saisie noprint" style="justify-content:space-between"><b>TENDANCE MÉTÉO DU PARCOURS</b><button class="btn" onclick="crMeteo()">🌦 Actualiser la météo</button></div><p class="sub" id="cr_minfo">${minfo}</p>${mt}`)+
-  P("carte",`<h3>CARTE DU PARCOURS</h3><div id="crmap" style="height:340px;border:1px solid #DCE3EA"></div><h3>PROFIL ALTIMÉTRIQUE</h3><div class="wrap">${crProf(mode)}</div>`)+
+ const legend=velo?(r.wx?`<p class="sub" style="text-align:left">Flèches tous les 10 km : sens vers lequel souffle le vent à l'heure de passage (heure et vitesse en dessous). <b style="color:#D62828">● vent de face</b> • <b style="color:#23834A">● vent dans le dos</b> • <b style="color:#B7791F">● vent de travers ou faible</b>.</p>`:`<p class="sub noprint"><i>Actualisez la météo pour afficher le sens du vent tous les 10 km.</i></p>`):"";
+ el.innerHTML=(velo?crTiles(r):`<div class="rbar">${txt}</div>`)+`<div class="tabs noprint">${tabs.map(([id,l])=>`<button class="${crT==id?"on":""}" onclick="crTab('${id}')">${l}</button>`).join("")}</div>`+
+  P("meteo",`<div class="saisie noprint" style="justify-content:space-between"><b>${velo?"MÉTÉO LE LONG DU PARCOURS":"TENDANCE MÉTÉO DU PARCOURS"}</b><button class="btn" onclick="crMeteo()">🌦 Actualiser la météo</button></div><p class="sub" id="cr_minfo">${minfo}</p>${velo&&r.wx?crWxTable(r)+crWxCharts(r):mt}`)+
+  (velo?P("tenue",crTenue(r)):"")+
+  P("carte",`<h3>CARTE DU PARCOURS</h3><div id="crmap" style="height:${velo?420:340}px;border:1px solid #DCE3EA"></div>${legend}<h3>PROFIL ALTIMÉTRIQUE</h3><div class="wrap">${crProf(mode)}</div>`)+
   P("pass",tbl);
  if(crT=="carte"||document.body.classList.contains("crprint"))crMap(mode)}
 function crMap(mode){const el=gi("crmap");if(!el)return;const g=G[mode];
@@ -701,6 +711,7 @@ function crMap(mode){const el=gi("crmap");if(!el)return;const g=G[mode];
   const mk=L.circleMarker([pos[1],pos[0]],{radius:spec?7:4,color:"#fff",weight:1.5,fillColor:col,fillOpacity:1}).addTo(CM);
   mk.bindPopup(`<b>km ${k}</b><br>Passage : ${mode=="velo"?m.heure_max+" à "+m.heure_min:m.heure}`);
   if(spec)mk.bindTooltip(`${arr?"ARRIVÉE":m.focus?"FOCUS":"R"} · ${k} km`,{permanent:true,direction:"top",offset:[0,-6]})});
+ if(mode=="velo"&&r&&r.wx)crWindMarkers(r,g);
  setTimeout(()=>{if(CM)CM.invalidateSize()},80)}
 function crProf(mode){const g=G[mode],r=R[mode];if(!g)return `<p class="sub">Chargez un fichier GPX pour afficher le profil altimétrique.</p>`;
  const pr=g.prof;if(pr.length<2)return `<p class="sub"><i>Aucune altitude exploitable dans ce fichier GPX (balises &lt;ele&gt; absentes).</i></p>`;
@@ -716,7 +727,7 @@ function crProf(mode){const g=G[mode],r=R[mode];if(!g)return `<p class="sub">Cha
   const kp=m.km/Math.max(r.resume.distance,.001)*pr[pr.length-1][0],a=crAlt(pr,kp),x=X(kp),y=Y(a),c=m.focus?"#D62828":m.ravito_present?"#2F80B7":"#111827";
   s+=`<line x1="${x}" x2="${x}" y1="${b}" y2="${y}" stroke="${c}" stroke-dasharray="2 2"/><circle cx="${x}" cy="${y}" r="3.5" fill="${c}" stroke="#fff"/><text x="${x}" y="${y-8}" text-anchor="middle" font-size="9" font-weight="bold" fill="${c}">${arr?"FIN":m.focus?"F":"R"}</text>`});
  return s+"</svg>"}
-async function crMeteo(){const mode=crM,g=G[mode],r=R[mode];
+async function crMeteo(){if(crM=="velo")return crMeteoV();const mode=crM,g=G[mode],r=R[mode];
  if(!g){alert("Chargez d'abord le fichier GPX du parcours.");return}
  if(!r){alert("Calculez d'abord le plan de course afin de déterminer l'heure d'arrivée estimée.");return}
  const s=CR[mode],[Y,Mo,D]=s.date.split("-").map(Number),[hh,mm]=s.depart.split(":").map(Number),dep=new Date(Y,Mo-1,D,hh,mm),
@@ -1155,7 +1166,7 @@ function crGpxClear(){G[crM]=null;try{localStorage.removeItem("triperf_gpx_"+crM
  if(store.get("crcalc_"+m,false)){try{R[m]=crCalc(m,CR[m])}catch(e){}}});
 
 // ---------- Infos application, sauvegarde, À propos, Lisez-moi ----------
-const APP={nom:"TRI'PERF",sous:"Entraînement • Performance • Progression",version:"1.1",date:"09/12/2026",base:"TRIPERF V49 (application Python)",auteur:""};
+const APP={nom:"TRI'PERF",sous:"Entraînement • Performance • Progression",version:"1.2",date:"11/12/2026",base:"TRIPERF V49 (application Python)",auteur:""};
 const prHead=t=>`<div style="display:flex;justify-content:space-between;align-items:center;background:#102A43;color:#fff;padding:10px 14px;border-bottom:4px solid #F59E0B;border-radius:4px;margin-bottom:10px;font-family:Arial,sans-serif"><span><b style="font-size:18px">TRI'PERF</b> &nbsp; ${esc(t)}</span><span style="font-size:12px">${new Date().toLocaleDateString("fr-FR")}</span></div>`;
 const bkKeys=()=>{const o=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("triperf_"))o.push(k)}return o};
 function bkExport(){const o={app:"TRIPERF",version:APP.version,date:new Date().toISOString(),data:{}};
@@ -1182,7 +1193,7 @@ function pgReadme(){return `<div class="doc"><h2>LISEZ-MOI — Guide d'utilisati
 <details open><summary>1. Premiers pas</summary><p>Le menu de gauche regroupe les disciplines (Course à pied, Vélo, Triathlon, Musculation, Coach, Outils). Chaque discipline propose ses onglets en haut de la page. Sur ordinateur, le bouton « Réduire le menu » en bas du menu ne laisse que les icônes ; le bouton « » en bas du menu réduit le rouvre. Votre choix est mémorisé. Sur téléphone, le menu s'affiche en haut de l'écran.</p><ul><li>Saisissez vos valeurs : les résultats se mettent à jour pendant la frappe ou au clic sur « Calculer / Actualiser ».</li><li>Vos saisies sont <b>mémorisées automatiquement</b> : à la prochaine visite, vous retrouvez votre dernière page, votre VMA, votre FTP, vos séances, etc.</li><li>Le bouton « 📄 Imprimer / PDF » produit un document en couleur : choisissez « Enregistrer au format PDF » dans la fenêtre d'impression.</li></ul></details>
 <details><summary>2. Vos données et la confidentialité</summary><ul><li>Tout fonctionne dans votre navigateur : aucune donnée n'est envoyée à un serveur, hormis les requêtes de cartes et de météo (position du parcours) et la publication « Export Web » que vous déclenchez vous-même.</li><li>Les données sont propres à <b>l'appareil et au navigateur utilisés</b> : elles ne suivent pas sur un autre appareil. En navigation privée ou après un effacement de l'historique, elles sont perdues.</li><li>Menu <b>À propos</b> : « Sauvegarder mes données » crée un fichier à conserver, « Restaurer » le recharge (par exemple sur un autre appareil), « Effacer » vide tout.</li><li>Le fichier <b>Coach.xlsx</b> est lu à chaque visite et n'est jamais enregistré.</li></ul></details>
 <details><summary>3. Course à pied</summary><ul><li><b>Tableau des allures</b> : temps théoriques sur 5 km, 10 km, semi et marathon pour des vitesses de 9 à 20 km/h.</li><li><b>Calculateur VMA</b> : saisissez votre VMA pour obtenir vos allures d'entraînement (sprint, VMA, SV1, SV2, endurance), les temps par distance et les distances par durée.</li><li><b>Estimation CAP</b> : temps estimés sur 4 distances ; « Voir km » affiche les passages kilométriques.</li><li><b>Course</b> : planificateur de course. Renseignez distance, objectif de temps, date et heure de départ, km de focus et de ravitaillements (séparés par « ; »), durée de ravitaillement et allure maximale, puis « Calculer ». Choisissez un fichier <code>.gpx</code> pour afficher la carte et le profil d'altitude, et « Actualiser la météo » pour la prévision horaire (16 jours maximum).</li></ul></details>
-<details><summary>4. Vélo</summary><ul><li><b>Tableau des vitesses</b> : temps théoriques de 5 à 120 km pour des vitesses moyennes de 18 à 40 km/h (pas de 1 ou 0,5 km/h). Le bouton « Imprimer / PDF » produit une page en paysage.</li><li><b>Zone FTP</b> : saisissez votre FTP pour obtenir les 7 zones de puissance.</li><li><b>PMA</b> : à partir de votre PMA et de deux efforts maximaux, TRI'PERF estime votre puissance critique (CP), W′ et l'échelle d'intensités I1 à I7.</li><li><b>Course</b> : même planificateur qu'à pied, avec une fourchette de vitesses moyennes et des passages tous les 5 km.</li><li><b>Entraînement</b> : construisez une séance (échauffement, blocs de fractionné, récupérations), visualisez le profil de puissance, exportez le plan vers Intervals.icu ou imprimez-le. <b>Bibliothèque</b> : enregistrez et rechargez vos séances.</li></ul></details>
+<details><summary>4. Vélo</summary><ul><li><b>Tableau des vitesses</b> : temps théoriques de 5 à 120 km pour des vitesses moyennes de 18 à 40 km/h (pas de 1 ou 0,5 km/h). Le bouton « Imprimer / PDF » produit une page en paysage.</li><li><b>Zone FTP</b> : saisissez votre FTP pour obtenir les 7 zones de puissance.</li><li><b>PMA</b> : à partir de votre PMA et de deux efforts maximaux, TRI'PERF estime votre puissance critique (CP), W′ et l'échelle d'intensités I1 à I7.</li><li><b>Course/Sortie</b> : planificateur de sortie avec une fourchette de vitesses moyennes, des passages tous les 5 km et un résumé en 7 blocs (distance, dénivelé positif, durée, température, pluie, vent de face, rafales). Avec un GPX et « Actualiser la météo », vous obtenez la météo le long du parcours à l'heure de passage, quatre graphiques (température et ressentie, précipitations, vent et rafales, vent de face / dans le dos), des conseils de tenue et le sens du vent tous les 10 km sur la carte.</li><li><b>Entraînement</b> : construisez une séance (échauffement, blocs de fractionné, récupérations), visualisez le profil de puissance, exportez le plan vers Intervals.icu ou imprimez-le. <b>Bibliothèque</b> : enregistrez et rechargez vos séances.</li></ul></details>
 <details><summary>5. Triathlon</summary><p>Choisissez le format (XS à XL). Modifiez soit l'allure ou la vitesse, soit directement le temps de chaque discipline : l'autre valeur est recalculée, avec les transitions T1 et T2 et le temps total.</p></details>
 <details><summary>6. Musculation</summary><ul><li><b>Minuteur</b> : définissez vos exercices (séries, temps de travail et de repos) puis « Lancer séance » : minuteur plein écran avec bips sonores (pensez à activer le son).</li><li><b>Programmes</b> : retrouvez, rechargez ou supprimez vos séances enregistrées.</li></ul></details>
 <details><summary>7. Coach</summary><ol><li>Cliquez sur « 📂 Charger Coach.xlsx » et choisissez votre fichier (feuilles Suivi, Course, Objectifs, Entrainements).</li><li><b>Objectifs</b> : échéances à venir et courses réalisées comparées au temps prédit par la VMA. <b>Tests VMA</b> : historique par coureur, un clic sur un nom isole sa courbe. <b>Entraînement</b> : séances filtrables par date, type et coureur. <b>Synthèse coureur</b> : fiche complète d'un coureur.</li><li><b>Séances hebdo</b> : préparez trois séances, exportez-les vers Intervals.icu, générez la version par coureur (selon la VMA) ou le PDF de la semaine. <b>Bibliothèque entraînements</b> : séances enregistrées.</li><li><b>Export Web</b> : crée une page publique d'une séance (sans nom de coureur). Renseignez d'abord le panneau « Publication web » (propriétaire, dépôt GitHub et jeton) pour la publier automatiquement ; sans jeton, la page est téléchargée pour que vous la déposiez à la racine du dépôt. Le lien s'affiche sous la séance.</li><li><b>Vameval</b> : test de piste avec chrono, bips et enregistrement des coureurs ; les épreuves terminées sont archivées dans l'historique.</li></ol></details>
@@ -1263,11 +1274,117 @@ function pgSons(){return `<h2>Sons</h2><p class="sub">Bips du minuteur de muscul
  <div class="saisie"><button class="btn" onclick="sndUnlock();muBip(1)">🔔 Tester un bip</button><button class="btn" style="background:#E8EEF4;color:#102A43" onclick="sndUnlock();muBip(3)">🔔🔔🔔 Tester 3 bips</button></div>
  <p class="sub" style="text-align:left">Si vous n'entendez rien sur téléphone : montez le volume « médias », désactivez le mode silencieux, touchez l'écran une fois puis refaites le test.</p>`}
 
+// ---------- Course/Sortie (vélo) : météo le long du parcours ----------
+const hmm=ms=>{const d=new Date(ms);return p2(d.getHours())+":"+p2(d.getMinutes())};
+const crRad=Math.PI/180;
+function crBear(a,b){const f1=a[1]*crRad,f2=b[1]*crRad,dl=(b[0]-a[0])*crRad,y=Math.sin(dl)*Math.cos(f2),x=Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl);return (Math.atan2(y,x)/crRad+360)%360}
+function crTm(r,km){let k0=0,t0=0;for(const l of r.lignes){const t1=(l.cumule+l.cumule_min)/2;if(km<=l.km)return t0+(t1-t0)*(l.km>k0?(km-k0)/(l.km-k0):0);k0=l.km;t0=t1}return t0}
+function crDplus(g){const pr=g.prof;if(!pr||pr.length<2)return null;const tot=pr[pr.length-1][0],n=Math.max(2,Math.round(tot*1000/30)),a=[];for(let i=0;i<=n;i++)a.push(crAlt(pr,tot*i/n));
+ const sm=a.map((_,i)=>{const w=a.slice(Math.max(0,i-2),i+3);return w.reduce((x,y)=>x+y,0)/w.length});let d=0;for(let i=1;i<sm.length;i++)if(sm[i]>sm[i-1])d+=sm[i]-sm[i-1];return Math.round(d)}
+function wxInt(T,A,t){if(!A||!A.length)return null;const hi0=T.length-1;if(t<=T[0])return A[0];if(t>=T[hi0])return A[hi0];let lo=0,hi=hi0;while(hi-lo>1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m}
+ const a=A[lo],b=A[hi];if(a==null||b==null)return a==null?b:a;return a+(b-a)*(t-T[lo])/(T[hi]-T[lo])}
+function crWxBuild(r,arr,ks,dep,dist){const g=G.velo,L=arr.map(a=>{const h=a.hourly||{},T=(h.time||[]).map(x=>new Date(x).getTime()),nm=A=>(A||[]).map(v=>v==null?null:+v),sp=nm(h.wind_speed_10m),dr=nm(h.wind_direction_10m);
+  return {T,temp:nm(h.temperature_2m),app:nm(h.apparent_temperature),rain:nm(h.precipitation),gust:nm(h.wind_gusts_10m),code:h.weather_code||[],
+   we:sp.map((v,i)=>v==null||dr[i]==null?null:-v*Math.sin(dr[i]*crRad)),wn:sp.map((v,i)=>v==null||dr[i]==null?null:-v*Math.cos(dr[i]*crRad))}});
+ const S=ks.map((k,j)=>{const t=dep+crTm(r,k)*1000,o=L[j],f=A=>{const v=wxInt(o.T,A,t);return v==null?0:v};let idx=0,bd=1e18;o.T.forEach((x,i)=>{const d=Math.abs(x-t);if(d<bd){bd=d;idx=i}});
+  return {km:k,temp:f(o.temp),app:f(o.app),rain:Math.max(0,f(o.rain)),gust:f(o.gust),we:f(o.we),wn:f(o.wn),code:o.code[idx]==null?-1:o.code[idx]}});
+ const brg=km=>crBear(crPos(g.p,g.cum,Math.max(0,km-.4),dist),crPos(g.p,g.cum,Math.min(dist,km+.4),dist));
+ const at=km=>{km=Math.max(0,Math.min(dist,km));let j=0;while(j<S.length-2&&km>S[j+1].km)j++;const a=S[j],b=S[j+1],f=b.km>a.km?(km-a.km)/(b.km-a.km):0,m=k=>a[k]+(b[k]-a[k])*f,we=m("we"),wn=m("wn"),sp=Math.hypot(we,wn),h=brg(km);
+  return {km,t:dep+crTm(r,km)*1000,temp:m("temp"),app:m("app"),rain:m("rain"),gust:m("gust"),wind:sp,dir:sp>.1?(Math.atan2(-we,-wn)/crRad+360)%360:null,bearing:h,face:-(we*Math.sin(h*crRad)+wn*Math.cos(h*crRad)),code:(f<.5?a:b).code}};
+ const gs=Math.max(1,Math.ceil(dist/150)),kk=[];for(let k=0;k<dist;k+=gs)kk.push(k);kk.push(dist);
+ const grid=kk.map(at),samp=ks.map(at);let rain=0,head=0;
+ for(let i=0;i<grid.length-1;i++){const a=grid[i],b=grid[i+1];rain+=(a.rain+b.rain)/2*(b.t-a.t)/3600e3;if((a.face+b.face)/2>=5)head+=b.km-a.km}
+ const col=k=>grid.map(p=>p[k]),mx=k=>Math.max(...col(k)),mn=k=>Math.min(...col(k)),av=k=>col(k).reduce((x,y)=>x+y,0)/grid.length;
+ return {ks,samp,grid,at,dist,dep,t:km=>dep+crTm(r,km)*1000,sum:{tmin:mn("temp"),tmax:mx("temp"),amin:mn("app"),amax:mx("app"),appAvg:av("app"),rain,rainMax:mx("rain"),head,gust:mx("gust"),windAvg:av("wind")}}}
+async function crMeteoV(){const g=G.velo,r=R.velo;
+ if(!g){alert("Chargez d'abord le fichier GPX du parcours.");return}
+ if(!r){alert("Calculez d'abord le plan de la sortie afin de déterminer les heures de passage.");return}
+ const s=CR.velo,[Y,Mo,D]=s.date.split("-").map(Number),[hh,mm]=s.depart.split(":").map(Number),dep=new Date(Y,Mo-1,D,hh,mm).getTime(),debut=dep-3600e3,fin=dep+(r.resume.arrivee_s+3600)*1000,now=new Date(),
+  d0=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+ if(d0(debut)<d0(now)-86400e3||d0(fin)>d0(now)+15*86400e3){alert("Les prévisions horaires détaillées couvrent environ les 16 prochains jours. Réessayez lorsque la sortie se rapprochera.");return}
+ const dist=r.resume.distance,n=Math.min(24,Math.max(1,Math.ceil(dist/10))),ks=[];for(let i=0;i<=n;i++)ks.push(dist*i/n);
+ const pos=ks.map(k=>crPos(g.p,g.cum,k,dist)),iso=t=>new Date(t).toLocaleDateString("sv-SE");
+ setT("cr_minfo","Téléchargement de la prévision météo le long du parcours…");crT="meteo";
+ try{const rep=await fetch("https://api.open-meteo.com/v1/forecast?"+new URLSearchParams({latitude:pos.map(p=>p[1].toFixed(4)).join(","),longitude:pos.map(p=>p[0].toFixed(4)).join(","),
+   hourly:"weather_code,temperature_2m,apparent_temperature,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m",timezone:"auto",start_date:iso(debut),end_date:iso(fin),wind_speed_unit:"kmh",temperature_unit:"celsius",precipitation_unit:"mm"}));
+  if(!rep.ok)throw new Error("Le service météo a répondu avec une erreur ("+rep.status+").");
+  const j=await rep.json(),arr=Array.isArray(j)?j:[j];if(arr.length!=ks.length||!arr[0].hourly)throw new Error("Réponse météo incomplète.");
+  r.wx=crWxBuild(r,arr,ks,dep,dist);r.meteo=null;crOut()}
+ catch(e){setT("cr_minfo","La récupération météo a échoué. Vous pouvez réessayer.");alert(e.message||String(e))}}
+function crTiles(r){const x=r.resume,g=G.velo,w=r.wx,S=w&&w.sum,dp=g?crDplus(g):null,hm=t=>{t=Math.round(t/60);return `${Math.floor(t/60)}h${p2(t%60)}`},NA="—",H="météo à actualiser",
+ tl=(ic,lab,val,sub,c1,c2)=>`<div class="tl" style="background:linear-gradient(135deg,${c1},${c2})"><div class="ti">${ic}</div><div class="tv">${val}</div><div class="tb">${lab}</div><div class="ts">${sub}</div></div>`,
+ ft=x.focus.length?" • focus "+x.focus.map(k=>"km "+k).join(", "):"";
+ return `<div class="th">🚴 <b>${esc(x.nom)}</b> • ${x.date.split("-").reverse().join("/")} • départ ${x.depart} → arrivée ${x.arrivee} à ${x.arrivee_min} • ${x.vitesse_min} à ${x.vitesse_max} km/h${ft}</div><div class="tls">`+
+ tl("📏","Distance",`${fr(x.distance,Number.isInteger(x.distance)?0:1)} km`,x.ravitos?`${x.ravitos} ravitaillement${x.ravitos>1?"s":""}`:"sans ravitaillement","#0E7490","#164E63")+
+ tl("⛰️","Dénivelé +",dp==null?NA:`${dp} m`,dp==null?"GPX avec altitudes requis":"d'après le tracé GPX","#C2410C","#7C2D12")+
+ tl("⏱️","Durée estimée",hm((x.duree_fast+x.duree_slow)/2),`de ${hm(x.duree_fast)} à ${hm(x.duree_slow)}`,"#1D4ED8","#1E3A8A")+
+ tl("🌡️","Température",S?`${Math.round(S.tmin)}° / ${Math.round(S.tmax)}°`:NA,S?`ressentie ${Math.round(S.amin)}° / ${Math.round(S.amax)}°`:H,"#D97706","#92400E")+
+ tl("🌧️","Pluie estimée",S?`${fr(S.rain,1)} mm`:NA,S?`pic ${fr(S.rainMax,1)} mm/h`:H,"#0369A1","#0C4A6E")+
+ tl("🌬️","Vent de face",S?`${Math.round(S.head)} km`:NA,S?`${Math.round(100*S.head/x.distance)} % du parcours`:H,"#B91C1C","#7F1D1D")+
+ tl("🌪️","Rafales max",S?`${Math.round(S.gust)} km/h`:NA,S?`vent moyen ${Math.round(S.windAvg)} km/h`:H,"#6D28D9","#4C1D95")+`</div>`}
+function crWxTable(r){const w=r.wx,rows=w.samp.map(p=>{const fc=p.face>=5?"🔴 de face "+Math.round(p.face)+" km/h":p.face<=-5?"🟢 dans le dos "+Math.round(-p.face)+" km/h":"🟠 de travers / faible",bg=p.face>=5?"#FDECEC":p.face<=-5?"#E7F6EC":"#FFF6E0";
+  return [fr(p.km,p.km%1?1:0),hmm(p.t),crWx(p.code),fr(p.temp,1)+" °C",fr(p.app,1)+" °C",fr(p.rain,1)+" mm/h",p.dir==null?"calme":`${crArw((p.dir+180)%360)} depuis ${crDir(p.dir)} • ${Math.round(p.wind)} km/h`,Math.round(p.gust)+" km/h",fc,bg]});
+ return `<div class="wrap"><table><thead><tr>${["Km","Heure","Conditions","Température","Ressentie","Pluie","Vent (sens souffle)","Rafales","Vent relatif"].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(x=>`<tr>${x.slice(0,9).map((c,i)=>`<td style="${i==8?"background:"+x[9]:""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+function wxChart(w,o){const G_=w.grid,n=G_.length,dist=w.dist,W=900,H=o.H||270,l=62,rr=W-18,t=22,b=H-58,vals=o.ser.flatMap(se=>G_.map(se.f)),mn=Math.min(...vals),mx=Math.max(...vals);
+ let lo=o.lo!=null?o.lo:mn-(mx-mn)*.12-.5,hi=o.hi!=null?o.hi:mx+(mx-mn)*.12+.5;if(o.sym){const m=Math.max(5,Math.abs(mn),Math.abs(mx))*1.1;lo=-m;hi=m}if(hi-lo<1)hi=lo+1;
+ const stepY=[.1,.2,.5,1,2,5,10,20,50,100].find(v=>(hi-lo)/v<=6)||100;lo=Math.floor(lo/stepY+1e-9)*stepY;hi=Math.ceil(hi/stepY-1e-9)*stepY;
+ const X=km=>l+(rr-l)*km/dist,Y=v=>b-(b-t)*(v-lo)/(hi-lo),y0=Y(Math.max(lo,Math.min(hi,o.base==null?lo:o.base)));
+ let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:660px;background:#fff" font-family="Arial">`;
+ for(let v=lo;v<=hi+1e-9;v+=stepY){const y=Y(v);s+=`<line x1="${l}" x2="${rr}" y1="${y}" y2="${y}" stroke="#E8EEF4"/><text x="${l-7}" y="${y+3}" text-anchor="end" font-size="10" fill="#627D98">${o.yf(Math.round(v*100)/100)}</text>`}
+ const st=[1,2,5,10,20,25,50,100].find(v=>dist/v<=10)||100;
+ for(let k=0;k<=dist+1e-9;k+=st){const x=X(k);s+=`<line x1="${x}" x2="${x}" y1="${t}" y2="${b}" stroke="#F0F4F8"/><text x="${x}" y="${b+14}" text-anchor="middle" font-size="10" fill="#334E68">${k} km</text><text x="${x}" y="${b+27}" text-anchor="middle" font-size="10" font-weight="bold" fill="#B45309">${hmm(w.t(k))}</text>`}
+ s+=`<text x="${(l+rr)/2}" y="${H-6}" text-anchor="middle" font-size="10" fill="#627D98">distance (km) • heure de passage</text>`;
+ if(o.sym)s+=`<defs><clipPath id="${o.id}u"><rect x="${l}" y="${t}" width="${rr-l}" height="${Math.max(0,y0-t)}"/></clipPath><clipPath id="${o.id}d"><rect x="${l}" y="${y0}" width="${rr-l}" height="${Math.max(0,b-y0)}"/></clipPath></defs>`;
+ const stp=Math.max(1,Math.ceil(n/60));
+ o.ser.forEach(se=>{const pts=G_.map(p=>`${X(p.km).toFixed(1)},${Y(se.f(p)).toFixed(1)}`),line=pts.join(" "),area=`${X(0)},${y0} ${line} ${X(dist)},${y0}`;
+  if(o.sym){s+=`<polygon points="${area}" fill="#D62828" fill-opacity=".28" clip-path="url(#${o.id}u)"/><polygon points="${area}" fill="#23834A" fill-opacity=".28" clip-path="url(#${o.id}d)"/><polyline points="${line}" fill="none" stroke="#D62828" stroke-width="2.2" clip-path="url(#${o.id}u)"/><polyline points="${line}" fill="none" stroke="#23834A" stroke-width="2.2" clip-path="url(#${o.id}d)"/>`}
+  else{if(se.fill)s+=`<polygon points="${area}" fill="${se.col}" fill-opacity=".22"/>`;s+=`<polyline points="${line}" fill="none" stroke="${se.col}" stroke-width="2.4"${se.dash?' stroke-dasharray="6 4"':""}/>`}
+  G_.forEach((p,i)=>{if(i%stp)return;const v=se.f(p);s+=`<circle cx="${X(p.km)}" cy="${Y(v)}" r="7" fill="#000" fill-opacity="0"><title>${esc(se.name)} — ${o.tf(v)} • km ${fr(p.km,p.km%1?1:0)} • ${hmm(p.t)}</title></circle>`})});
+ if(o.sym)s+=`<line x1="${l}" x2="${rr}" y1="${y0}" y2="${y0}" stroke="#102A43" stroke-dasharray="3 3"/>`;
+ s+=`<path d="M${l} ${t}V${b}H${rr}" fill="none" stroke="#829AB1"/></svg>`;
+ const leg=o.sym?`<p class="sub"><b style="color:#D62828">● au-dessus de 0 : vent de face (km/h)</b> &nbsp; <b style="color:#23834A">● sous 0 : vent dans le dos (km/h)</b></p>`:`<p class="sub">${o.ser.map(se=>`<span style="color:${se.col};font-weight:bold">● ${esc(se.name)}</span>`).join(" &nbsp; ")}</p>`;
+ return `<h3>${o.title}</h3><div class="wrap">${s}</div>${leg}`}
+function crWxCharts(r){const w=r.wx,S=w.sum,u=(v,d)=>fr(v,d)
+ return wxChart(w,{id:"cT",title:"🌡️ TEMPÉRATURE ET TEMPÉRATURE RESSENTIE",ser:[{name:"Température prévue",col:"#E67E22",f:p=>p.temp},{name:"Température ressentie",col:"#2563EB",f:p=>p.app,dash:1}],yf:v=>v.toFixed(0)+" °C",tf:v=>fr(v,1)+" °C"})+
+  wxChart(w,{id:"cP",title:`🌧️ PRÉCIPITATIONS (cumul estimé : ${fr(S.rain,1)} mm)`,ser:[{name:"Précipitations (mm/h)",col:"#0369A1",f:p=>p.rain,fill:1}],lo:0,hi:Math.max(1,S.rainMax*1.25),base:0,yf:v=>fr(v,1),tf:v=>fr(v,1)+" mm/h"})+
+  wxChart(w,{id:"cV",title:"💨 VENT ET RAFALES",ser:[{name:"Vent moyen",col:"#16A085",f:p=>p.wind,fill:1},{name:"Rafales",col:"#7C3AED",f:p=>p.gust,dash:1}],lo:0,base:0,yf:v=>v.toFixed(0),tf:v=>Math.round(v)+" km/h"})+
+  wxChart(w,{id:"cF",title:`🧭 VENT DE FACE (rouge) ET VENT DANS LE DOS (vert) — ${Math.round(S.head)} km de vent de face`,ser:[{name:"Composante du vent dans l'axe de la route",col:"#D62828",f:p=>p.face}],sym:1,base:0,yf:v=>(v>0?"+":"")+v.toFixed(0),tf:v=>v>=0?Math.round(v)+" km/h de face":Math.round(-v)+" km/h dans le dos"})}
+function crTenue(r){const w=r.wx;if(!w)return `<p class="sub">Actualisez la météo (onglet « Météo horaire ») pour obtenir des conseils de tenue adaptés à votre sortie.</p>`;
+ const S=w.sum,a=S.appAvg,fe=`${Math.round(S.amin)}° à ${Math.round(S.amax)}°`,I=[];const add=(ic,t,x)=>I.push(`<div class="tn"><div class="ti">${ic}</div><div><b>${t}</b><br>${x}</div></div>`);
+ if(a>=25)add("🌞","Chaleur ("+fe+" ressentis)","Maillot léger et clair, cuissard court, casquette sous le casque, lunettes, crème solaire. Hydratation : 750 ml à 1 l par heure, avec des électrolytes.");
+ else if(a>=20)add("☀️","Doux ("+fe+" ressentis)","Maillot manches courtes et cuissard court. Lunettes ; 500 à 600 ml d'eau par heure.");
+ else if(a>=15)add("🌤️","Frais ("+fe+" ressentis)","Maillot manches courtes avec manchettes ou gilet de poche, cuissard court (ou 3/4 sous 17°). Gants courts facultatifs.");
+ else if(a>=10)add("🌥️","Frais à froid ("+fe+" ressentis)","Sous-maillot technique, maillot manches longues, coupe-vent compact, cuissard long ou jambières, gants mi-saison, bandeau sous le casque, chaussettes épaisses.");
+ else if(a>=5)add("🧥","Froid ("+fe+" ressentis)","Sous-vêtement thermique, maillot ou veste d'hiver, collant thermique, gants chauds, couvre-chaussures, bonnet fin et tour de cou.");
+ else add("🥶","Grand froid ("+fe+" ressentis)","Deux couches thermiques, veste coupe-vent d'hiver, collant d'hiver, sous-gants et gants chauds ou moufles, couvre-chaussures néoprène, cagoule. Attention au verglas.");
+ if(S.amax-S.amin>=8)add("🧅","Grand écart de température","Amplitude de "+Math.round(S.amax-S.amin)+"° pendant la sortie : privilégiez des couches faciles à retirer (manchettes, gilet, coupe-vent) et rangez-les dans les poches.");
+ if(S.rain>=2||S.rainMax>=1.5)add("🌧️","Pluie probable ("+fr(S.rain,1)+" mm)","Veste imperméable portée, garde-boue, lunettes à verres clairs, chaussures protégées, freinage allongé : prudence dans les descentes. Prévoyez des vêtements secs à l'arrivée.");
+ else if(S.rain>=.2)add("🌦️","Averses possibles ("+fr(S.rain,1)+" mm)","Gardez une veste imperméable légère dans la poche arrière.");
+ if(S.gust>=45)add("🌪️","Rafales jusqu'à "+Math.round(S.gust)+" km/h","Prudence avec les roues à haut profil et dans les zones exposées ; coupe-vent ajusté qui ne flotte pas.");
+ if(S.head>=.3*w.dist)add("🌬️","Vent de face sur "+Math.round(S.head)+" km","Prévoyez un coupe-vent, de quoi manger davantage et restez dans les roues si vous roulez en groupe. Partez par le vent de face pour rentrer avec le vent dans le dos si le parcours le permet.");
+ if(a>=22&&S.rain<.2)add("🧴","Protection solaire","Crème solaire sur les zones exposées, lunettes, et pensez à vous réhydrater régulièrement même sans soif.");
+ return `<p class="sub">Conseils indicatifs établis à partir de la température ressentie moyenne (${Math.round(a)}°), de la pluie, du vent et des rafales prévus le long du parcours.</p>`+I.join("")}
+function crWindMarkers(r,g){const w=r.wx,dist=r.resume.distance,lay=L.layerGroup().addTo(CM),items=[],rp=crSamp(g.p,500).map(q=>L.latLng(q[1],q[0])),
+ sp=r.lignes.filter(l=>l.focus||l.ravito_present).map(l=>l.km).concat([dist]),
+ tx=(y,t)=>`<text y="${y}" text-anchor="middle" font-size="10" font-weight="bold" fill="#102A43" stroke="#fff" stroke-width="3" paint-order="stroke">${t}</text>`,
+ icon=(it,dx,dy)=>L.divIcon({html:it.svg,className:"wvi",iconSize:[48,72],iconAnchor:[24-dx,24-dy]});
+ for(let km=10;km<dist-1;km+=10){const p=w.at(km),pos=crPos(g.p,g.cum,km,dist);if(!pos||p.dir==null)continue;
+  const col=p.face>=5?"#D62828":p.face<=-5?"#23834A":"#E09B24",blow=(p.dir+180)%360,it={p,ll:L.latLng(pos[1],pos[0]),h:p.bearing*crRad,near:sp.some(k=>Math.abs(k-km)<1.5)};
+  it.svg=`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="72" viewBox="-24 -24 48 72"><circle r="17" fill="#fff" fill-opacity=".95" stroke="${col}" stroke-width="3"/><g transform="rotate(${blow.toFixed(0)})"><path d="M0 -11 L7 8 L0 4 L-7 8 Z" fill="${col}"/></g>${tx(31,hmm(p.t))}${tx(42,Math.round(p.wind)+" km/h")}</svg>`;
+  it.mk=L.marker(it.ll,{icon:icon(it,0,30),keyboard:false,zIndexOffset:-200});
+  it.mk.bindPopup(`<b>Km ${km}</b> • passage vers ${hmm(p.t)}<br>Vent ${Math.round(p.wind)} km/h (rafales ${Math.round(p.gust)}) depuis ${crDir(p.dir)}<br>${p.face>=5?"🔴 de face "+Math.round(p.face)+" km/h":p.face<=-5?"🟢 dans le dos "+Math.round(-p.face)+" km/h":"🟠 de travers / faible"}`);items.push(it)}
+ // la flèche est décalée du tracé, du côté (et à la distance) qui la garde le plus loin de toute autre portion de la trace
+ const place=it=>{const P=CM.latLngToContainerPoint(it.ll),R=rp.map(q=>CM.latLngToContainerPoint(q));let best=null;
+  for(const sg of [1,-1])for(const d of (it.near?[50,72]:[30,52])){const dx=d*sg*Math.cos(it.h),dy=d*sg*Math.sin(it.h),cx=P.x+dx,cy=P.y+dy;let m=1e9;for(const q of R){const e=Math.hypot(q.x-cx,q.y-cy);if(e<m)m=e}
+   const sc=Math.min(m,28)*10-d*.1-(dy<0?1:0);if(!best||sc>best.sc)best={sc,dx,dy}}
+  it.mk.setIcon(icon(it,best.dx,best.dy))};
+ const thin=()=>{let last=null;items.forEach(it=>{const pt=CM.latLngToContainerPoint(it.ll);if(!last||Math.hypot(pt.x-last.x,pt.y-last.y)>=70){place(it);lay.addLayer(it.mk);last=pt}else lay.removeLayer(it.mk)})};thin();CM.on("zoomend",thin)}
+
 // ---------- Navigation ----------
 const soon=n=>()=>`<div class="soon"><h2>${n}</h2><p>Cet onglet sera converti dans une prochaine étape.</p></div>`;
 const MENU={
  "🏃 Course à pied":{"Tableau des allures":pgAllures,"Calculateur VMA":pgVMA,"Estimation CAP":pgCAP,"Course":()=>pgCourse("cap")},
- "🚴 Vélo":{"Tableau des vitesses":pgVit,"Zone FTP":pgFTP,"PMA":pgPMA,"Course":()=>pgCourse("velo"),"Entraînement":pgEv,"Bibliothèque":pgEvLib},
+ "🚴 Vélo":{"Tableau des vitesses":pgVit,"Zone FTP":pgFTP,"PMA":pgPMA,"Course/Sortie":()=>pgCourse("velo"),"Entraînement":pgEv,"Bibliothèque":pgEvLib},
  "🏊 Triathlon":{"Estimation Triathlon":pgTri},
  "💪 Musculation":{"Minuteur":pgMuTimer,"Programmes":pgMuProg},
  "🎯 Coach":{"Coach":pgCoach,"Vameval":pgVam},
