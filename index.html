@@ -95,6 +95,7 @@ th{background:#1F4E79!important}tr{page-break-inside:avoid}.wrap{overflow:visibl
 html.dark .dlg-box{filter:invert(1) hue-rotate(180deg) contrast(.9)}
 .rp{background:#FFF8E1;border:1px solid #F5D98B;border-left:5px solid #F59E0B;border-radius:6px;padding:8px 12px;margin:8px 0;font-size:13px}.rp ul{margin:4px 0 0 18px;padding:0}
 @media print{.dlg,.rp{display:none!important}}
+.tl .ln{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:4px 0;text-align:left}.tl .ln.big{font-size:19px;font-weight:bold;border-top:1px solid rgba(255,255,255,.4);margin-top:9px;padding-top:8px}
 .vt+.sub{margin-top:10px}aside button.sep{margin-top:22px}.vt{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
 .vt table{border-collapse:separate;border-spacing:0;font-size:13px;min-width:1000px}
 .vt th,.vt td{padding:7px 9px;border-bottom:1px solid #E4E9EE;border-right:1px solid #EEF2F6}
@@ -170,15 +171,27 @@ function pgAllures(){
 
 // ---------- Onglet : Calculateur VMA ----------
 function pgVMA(){
- setTimeout(()=>{$("#vma").addEventListener("input",calcVMA);$("#vma").addEventListener("keydown",e=>{if(e.key=="Enter")calcVMA()});calcVMA()});
+ setTimeout(()=>{["#vma","#fcm"].forEach(id=>{const e=$(id);e.addEventListener("input",()=>{if(id=="#fcm")athS("vma_fcm",e.value);calcVMA()});e.addEventListener("keydown",ev=>{if(ev.key=="Enter")calcVMA()})});calcVMA()});
  return `<h2>CALCULATEUR DE PERFORMANCES PAR VMA</h2>
  <div class="saisie"><b>VMA du coureur :</b><input id="vma" type="text" inputmode="decimal" value="${fr(store.get("vma",14),1)}"><b>km/h</b>
- <button class="btn" onclick="calcVMA()">Actualiser</button><button class="btn" style="background:#E2F0E8;color:#14532D" onclick="athSaveVma()">💾 Dans ma fiche athlète</button><button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>
+ <b style="margin-left:14px">FC maxi :</b><input id="fcm" type="text" inputmode="decimal" placeholder="ex. 190" value="${escA(ath.vma_fcm||"")}"><b>bpm</b></div>
+ <div class="saisie"><button class="btn" onclick="calcVMA()">Actualiser</button><button class="btn" style="background:#E2F0E8;color:#14532D" onclick="athSaveVma()">💾 Dans ma fiche athlète</button><button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>
+ <div class="saisie noprint" style="gap:6px;margin-top:-6px"><button class="btn" style="background:#E8EEF4;color:#102A43" onclick="vSec('tv')">⏱ Temps selon % VMA</button><button class="btn" style="background:#E8EEF4;color:#102A43" onclick="vSec('dv')">📏 Distance selon % VMA</button><button class="btn" style="background:#FDE8E8;color:#7F1D1D" onclick="vSec('tf')">❤️ Temps selon % FCM</button><button class="btn" style="background:#FDE8E8;color:#7F1D1D" onclick="vSec('df')">❤️ Distance selon % FCM</button></div>
  <div class="err" id="err"></div><div id="res"></div>`}
+function vSec(id){const e=gi("v_"+id)||gi("v_tf");if(e)e.scrollIntoView({behavior:"smooth",block:"start"})}
+// fréquence cardiaque : FC de repos (fiche athlète), FC cible (Karvonen si FC repos connue)
+const FC_BANDS=[60,65,70,75,80,85,90,95,100],FC_COL=p=>p<=65?"#BFE6F5":p<=75?"#CDE8C8":p<=85?"#FFF0A6":p<=95?"#F9C28D":"#F2AAA5";
+const fcRest=()=>{const v=num(ath.fc_repos);return v>=25&&v<=120?v:null};
+const fcBpm=(p,fcm,rest)=>rest!=null&&rest<fcm?rest+(p/100)*(fcm-rest):(p/100)*fcm;
+const TILE_C={"5 km":["#7C3AED","#5B21B6"],"10 km":["#DC2626","#991B1B"],"Semi-marathon":["#D97706","#92400E"],"Marathon":["#059669","#065F46"]};
 function calcVMA(){
  const vma=num($("#vma").value);
  if(!(vma>=5&&vma<=30)){$("#err").textContent="Veuillez saisir une VMA numérique comprise entre 5 et 30 km/h.";return}
  $("#err").textContent="";store.set("vma",vma);
+ const tiles=Object.entries(DIST).map(([n,d])=>{const c=COEF_CAP[n],v=vma*c,[c1,c2]=TILE_C[n];
+  return `<div class="tl" style="background:linear-gradient(135deg,${c1},${c2})"><div class="tb" style="font-size:14px">🏃 ${n}</div>
+  <div class="ln"><span>% VMA</span><span>${Math.round(c*100)} %</span></div><div class="ln"><span>Vitesse</span><span>${fr(v,2)} km/h</span></div><div class="ln"><span>Allure</span><span>${fAv(v)} /km</span></div>
+  <div class="ln big"><span>Temps estimé</span><span>${fT(d*3600/v)}</span></div><button class="btn noprint" style="margin-top:8px;padding:4px 10px;background:rgba(255,255,255,.22)" onclick="passages('${n}')">Voir km</button></div>`}).join("");
  const al=[["Allure Sprint",1.2],["Allure VMA",1],["SV1 (Seuil aérobie)",[.75,.85]],["SV2 (Seuil anaérobie)",[.80,.90]],["Endurance fondamentale (EF)",.65]];
  const rA=al.map(([n,c])=>{
   if(!Array.isArray(c)){const v=vma*c;return [n,pct(c),fr(v,2),fAv(v)]}
@@ -188,17 +201,37 @@ function calcVMA(){
  const rD=DUREES.map(t=>[fT(t),...cols.map(k=>{const c=COEF[k];return Array.isArray(c)?`${fM(vma*c[0]*t/3.6)} – ${fM(vma*c[1]*t/3.6)}`:fM(vma*c*t/3.6)})]);
  const heads=["",...cols.map(k=>`${k}<br><small>${pct(COEF[k])} VMA</small>`)];
  const colors=[null,...cols.map(k=>COUL[k])];
- $("#res").innerHTML=`<h3>ALLURES D'ENTRAÎNEMENT</h3>`+table(["Type d'allure","% VMA","Vitesse (km/h)","Allure (min/km)"],rA)+
- `<h3>TEMPS SELON LE % DE VMA</h3>`+table(["Distance",...heads.slice(1)],rT,colors)+
- `<h3>DISTANCE SELON LE % DE VMA</h3>`+table(["Durée",...heads.slice(1)],rD,colors)}
+ const fcm=num(($("#fcm")||{}).value),rest=fcRest();let fcH;
+ if(fcm>=100&&fcm<=230){const hd=FC_BANDS.map(p=>`${p} % FCM<br><small>${Math.round(fcBpm(p,fcm,rest))} bpm • ${fr(vma*p/100,1)} km/h</small>`),cc=[null,...FC_BANDS.map(FC_COL)],
+   rTf=DIST_M.map(d=>[fM(d),...FC_BANDS.map(p=>fT(d*3.6/(vma*p/100)))]),rDf=DUREES.map(t=>[fT(t),...FC_BANDS.map(p=>fM(vma*p/100*t/3.6))]),
+   nt=rest!=null?`Méthode de la réserve cardiaque (Karvonen) : FC cible = FC repos (${Math.round(rest)} bpm) + % × (FCM − FC repos). La vitesse correspond au même pourcentage de la VMA.`:`FC de repos non renseignée (Paramètres → Athlète) : le % de FCM est utilisé tel quel (FC cible = % × FCM) et assimilé au % de VMA. Renseignez la FC de repos pour un calcul plus précis.`;
+  fcH=`<h3 id="v_tf">❤️ TEMPS SELON LE % DE FCM</h3><p class="sub" style="text-align:left">FC maxi : <b>${Math.round(fcm)} bpm</b>. ${nt}</p>`+table(["Distance",...hd],rTf,cc)+`<h3 id="v_df">❤️ DISTANCE SELON LE % DE FCM</h3>`+table(["Durée",...hd],rDf,cc)}
+ else fcH=`<h3 id="v_tf">❤️ TEMPS ET DISTANCE SELON LE % DE FCM</h3><p class="sub">Renseignez la fréquence cardiaque maxi (champ « FC maxi » ci-dessus, entre 100 et 230 bpm) pour afficher ces tableaux.</p>`;
+ $("#res").innerHTML=`<h3>ESTIMATION DES PERFORMANCES (5 km • 10 km • semi • marathon)</h3><div class="tls tls4" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">${tiles}</div><div id="det"></div>
+ <p class="sub"><i>Estimations indicatives basées sur des pourcentages de VMA : les performances réelles dépendent de l'endurance, de l'expérience et du niveau du coureur.</i></p>
+ <h3>ALLURES D'ENTRAÎNEMENT</h3>`+table(["Type d'allure","% VMA","Vitesse (km/h)","Allure (min/km)"],rA)+
+ `<h3 id="v_tv">TEMPS SELON LE % DE VMA</h3>`+table(["Distance",...heads.slice(1)],rT,colors)+
+ `<h3 id="v_dv">DISTANCE SELON LE % DE VMA</h3>`+table(["Durée",...heads.slice(1)],rD,colors)+fcH}
+function fcZonesHtml(title,rows,fcm,rest){
+ if(!(fcm>=100&&fcm<=230))return `<h3>❤️ ${title}</h3><p class="sub">Renseignez la fréquence cardiaque maxi vélo (champ « FC maxi vélo » ci-dessus, entre 100 et 230 bpm) pour afficher ce tableau.</p>`;
+ const b=p=>Math.round(fcBpm(p,fcm,rest)),nt=rest!=null?`FC cible = FC repos (${Math.round(rest)} bpm) + % × (FCM − FC repos) : méthode de la réserve cardiaque (Karvonen).`:`FC de repos non renseignée (Paramètres → Athlète) : FC cible = % × FCM. Renseignez la FC de repos pour un calcul plus précis.`;
+ const body=rows.map(r=>{const st=`background:${r.col};color:#172B4D`,bd=r.band,pc=bd?(bd[0]==0?`≤ ${bd[1]} %`:`${bd[0]} – ${bd[1]} %`):"—",bp=bd?(bd[0]==0?`≤ ${b(bd[1])} bpm`:`${b(bd[0])} – ${b(bd[1])} bpm`):"—";
+  return `<tr>${[r.z,r.nom,pc,`<b>${bp}</b>`,r.use].map((c,i)=>`<td style="${st}"${i==4?' class="l"':""}>${c}</td>`).join("")}</tr>`}).join("");
+ return `<h3>❤️ ${title}</h3><p class="sub" style="text-align:left">FC maxi vélo : <b>${Math.round(fcm)} bpm</b>. ${nt}</p><div class="wrap"><table><thead><tr>${["Zone","Intensité","% FCM","Fréquence cardiaque cible","Repère"].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`}
+const FC_PWR=[[0,60],[60,70],[70,80],[80,90],[90,95],[95,100],null],FC_ESIE=[[0,60],[60,70],[70,80],[80,90],[90,100],null,null];
+const FC_USE=["Récupération, FC très basse","Endurance, conversation facile","Tempo, respiration soutenue","Seuil, effort soutenu stable","VO₂max, FC élevée","Anaérobie, FC proche du maximum","FC non représentative (effort trop court)"],
+ FC_USE_E=["Récupération, FC très basse","Endurance, conversation facile","Tempo, respiration soutenue","Seuil / effort critique, FC stable","PMA / VO₂max, FC élevée","FC non représentative (effort court)","FC non représentative (effort très court)"];
+function ftpFc(){const el=gi("fcres");if(el)el.innerHTML=fcZonesHtml("TABLEAU CARDIO — FRÉQUENCE CARDIAQUE PAR ZONE",ZONES.map((z,i)=>({z:z[0],nom:z[1],band:FC_PWR[i],col:z[7],use:FC_USE[i]})),num(ath.pf_fcm),fcRest())}
+function pmaFc(){const el=gi("fcres");if(el)el.innerHTML=fcZonesHtml("TABLEAU CARDIO — FRÉQUENCE CARDIAQUE PAR INTENSITÉ ESIE",ESIE.map((e,i)=>({z:e[0],nom:e[1],band:FC_ESIE[i],col:e[5],use:FC_USE_E[i]})),num(ath.pf_fcm),fcRest())}
 
 // ---------- Onglet : Zones FTP ----------
 function pgFTP(){
- setTimeout(()=>{$("#ftp").addEventListener("input",calcFTP);calcFTP()});
+ setTimeout(()=>{$("#ftp").addEventListener("input",calcFTP);$("#fcmv").addEventListener("input",()=>{athS("pf_fcm",$("#fcmv").value);ftpFc()});calcFTP();ftpFc()});
  return `<h2>ZONES DE PUISSANCE – FTP CYCLISME</h2>
  <p class="sub">Saisissez votre FTP (Functional Threshold Power) pour calculer les plages de puissance de chaque zone.</p>
  <div class="saisie"><b>Votre FTP :</b><input id="ftp" type="text" inputmode="decimal" value="${fr(store.get("ftp",215),0)}"><b>watts</b>
- <button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div><div class="err" id="err"></div><div id="res"></div>`}
+ <b style="margin-left:14px">FC maxi vélo :</b><input id="fcmv" type="text" inputmode="decimal" placeholder="ex. 180" value="${escA(ath.pf_fcm||"")}"><b>bpm</b>
+ <button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div><div class="err" id="err"></div><div id="res"></div><div id="fcres"></div>`}
 function calcFTP(){
  const ftp=num($("#ftp").value);
  if(!(ftp>=1&&ftp<=2000)){$("#err").textContent="Veuillez saisir une FTP comprise entre 1 et 2000 W.";return}
@@ -218,21 +251,7 @@ function calcFTP(){
 
 // ---------- Onglet : Estimation CAP ----------
 const COEF_CAP={"5 km":.90,"10 km":.85,"Semi-marathon":.80,"Marathon":.75};
-function pgCAP(){
- setTimeout(()=>{$("#vma").addEventListener("input",calcCAP);calcCAP()});
- return `<h2>ESTIMATION DES PERFORMANCES EN COURSE À PIED</h2>
- <p class="sub">Saisissez la VMA du coureur pour obtenir une estimation sur quatre distances.</p>
- <div class="saisie"><b>VMA du coureur :</b><input id="vma" type="text" inputmode="decimal" value="${fr(store.get("vma_cap",14),1)}"><b>km/h</b>
- <button class="btn" onclick="calcCAP()">Actualiser</button><button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>
- <div class="err" id="err"></div><h3 style="text-align:center">PRÉDICTIONS SUR LES 4 DISTANCES</h3><div id="res"></div><div id="det"></div>
- <p class="sub"><i>Estimations indicatives basées sur des pourcentages de VMA. Les performances réelles dépendent notamment de l'endurance, de l'expérience et du niveau du coureur.</i></p>`}
 function vmaCAP(){const v=num($("#vma").value);if(!(v>=5&&v<=30)){$("#err").textContent="Veuillez saisir une VMA numérique comprise entre 5 et 30 km/h.";return null}$("#err").textContent="";return v}
-function calcCAP(){
- const vma=vmaCAP();if(vma===null)return;store.set("vma_cap",vma);
- const rows=Object.entries(DIST).map(([n,d])=>{const c=COEF_CAP[n],v=vma*c;
-  return [n,Math.round(c*100)+" %",fr(v,2),fAv(v),fT(d*3600/v),`<button class="btn noprint" onclick="passages('${n}')">Voir km</button>`]});
- $("#res").innerHTML=table(["Distance","% VMA","Vitesse (km/h)","Allure (min/km)","Temps estimé","Détail par km"],rows);
- $("#det").innerHTML=""}
 function passages(n){
  const vma=vmaCAP();if(vma===null)return;
  const d=DIST[n],v=vma*COEF_CAP[n],a=3600/v,rows=[];
@@ -300,12 +319,13 @@ const ESIE=[
 function pgPMA(){
  const sv=store.get("pma",["300","350","3","280","12"]);
  const L=["PMA (W) — meilleur 5 min","Puissance effort 1 (W)","Durée effort 1 (min)","Puissance effort 2 (W)","Durée effort 2 (min)"];
- setTimeout(()=>{document.querySelectorAll(".pmain").forEach(e=>e.addEventListener("input",calcPMA));calcPMA()});
+ setTimeout(()=>{document.querySelectorAll(".pmain").forEach(e=>e.addEventListener("input",calcPMA));$("#fcmv").addEventListener("input",()=>{athS("pf_fcm",$("#fcmv").value);pmaFc()});calcPMA();pmaFc()});
  return `<h2>ÉCHELLE ESIE — PMA &amp; PUISSANCE CRITIQUE</h2>
  <p class="sub">Saisissez la PMA (meilleur 5 min) et deux efforts maximaux de durées différentes pour estimer CP et W′.</p>
  <div class="saisie">${L.map((l,i)=>`<label style="font-size:12px;font-weight:bold;text-align:center">${l}<br><input class="pmain" type="text" inputmode="decimal" style="width:90px;font-size:16px" value="${esc(sv[i]??"")}"></label>`).join("")}
+ <label style="font-size:12px;font-weight:bold;text-align:center">FC maxi vélo (bpm)<br><input id="fcmv" type="text" inputmode="decimal" placeholder="ex. 180" style="width:90px;font-size:16px" value="${escA(ath.pf_fcm||"")}"></label>
  <button class="btn" onclick="window.print()">📄 Imprimer / PDF</button></div>
- <div class="err" id="err"></div><div class="total" id="sum"></div><div id="res" style="margin-top:12px"></div><div id="chart" class="wrap"></div>
+ <div class="err" id="err"></div><div class="total" id="sum"></div><div id="res" style="margin-top:12px"></div><div id="fcres"></div><div id="chart" class="wrap"></div>
  <p class="sub"><i>Puissance cible par intensité (% de PMA). Les temps I1 à I7 sont des repères d'entraînement indicatifs.</i></p>`}
 function calcPMA(){
  const raw=[...document.querySelectorAll(".pmain")].map(e=>e.value);store.set("pma",raw);
@@ -1174,6 +1194,7 @@ function crGpxClear(){G[crM]=null;try{localStorage.removeItem("triperf_gpx_"+crM
 
 // ---------- Infos application, sauvegarde, À propos, Lisez-moi ----------
 const APP_HIST=[
+ {v:"0.8",d:"14/12/2026",n:["Calculateur VMA : quatre briques d'estimation (5 km, 10 km, semi, marathon) issues de l'ancien onglet Estimation CAP, FC maxi et tableaux de temps et de distance selon le % de FCM (méthode de Karvonen si la FC de repos est renseignée)","Vélo : FC maxi dédiée et tableau cardio sous les tableaux de la Zone FTP et de la PMA","Paramètres → Athlète : FC repos, FC maxi course (avec le test VMA) et FC maxi vélo (avec le test PMA / FTP)","Menu Course à pied : l'onglet Course devient Course/Sortie"]},
  {v:"0.7",d:"13/12/2026",n:["Nouveau menu Natation : test CSS (zones et allures au 100 m en couleurs, export PDF), entraînement de natation avec bibliothèque, import et export Intervals.icu","Import Intervals.icu par fenêtre de saisie pour les séances de vélo, de course à pied (séances hebdo) et de natation, avec rapport d'import et libellés d'étapes","Paramètres → Athlète : CSS, test VMA et test PMA / FTP avec date et type de test","Les pages Export Web reprennent la VMA mémorisée dans le navigateur","Suivi de version avec historique, ordre des menus : Natation, Vélo, Course à pied, Triathlon"]},
  {v:"0.6",d:"décembre 2026",n:["Course/Sortie à vélo : résumé en 7 blocs, météo le long du parcours, 4 graphiques, onglet Tenue et sens du vent sur la carte","Tableau des vitesses vélo, bips compatibles téléphone, menu Paramètres (Écran, Athlète, Sons), mode sombre, menu réductible"]},
  {v:"0.5",d:"décembre 2026",n:["Export Web des séances, icône de l'application, menus À propos et Lisez-moi, PDF en couleurs, mémorisation des saisies"]},
@@ -1181,7 +1202,7 @@ const APP_HIST=[
  {v:"0.3",d:"décembre 2026",n:["Entraînement vélo, Vameval, planificateur de course avec GPX, carte et météo, outils vélo et carte ICE"]},
  {v:"0.2",d:"décembre 2026",n:["Estimation CAP, estimation triathlon, PMA, musculation"]},
  {v:"0.1",d:"décembre 2026",n:["Première version web : tableau des allures, calculateur VMA, zones FTP"]}];
-const APP={nom:"TRI'PERF",sous:"Entraînement • Performance • Progression",version:"0.7",date:"13/12/2026",base:"TRIPERF V49 (application Python)",auteur:""};
+const APP={nom:"TRI'PERF",sous:"Entraînement • Performance • Progression",version:"0.8",date:"14/12/2026",base:"TRIPERF V49 (application Python)",auteur:""};
 const prHead=t=>`<div style="display:flex;justify-content:space-between;align-items:center;background:#102A43;color:#fff;padding:10px 14px;border-bottom:4px solid #F59E0B;border-radius:4px;margin-bottom:10px;font-family:Arial,sans-serif"><span><b style="font-size:18px">TRI'PERF</b> &nbsp; ${esc(t)}</span><span style="font-size:12px">${new Date().toLocaleDateString("fr-FR")}</span></div>`;
 const bkKeys=()=>{const o=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("triperf_"))o.push(k)}return o};
 function bkExport(){const o={app:"TRIPERF",version:APP.version,date:new Date().toISOString(),data:{}};
@@ -1220,13 +1241,13 @@ Main Set
 
 Cooldown
 - 4m 72-76% pace</pre><ul><li>Les étapes sont converties au mieux (zones, allures, cadence). Un <b>rapport d'import</b> liste les hypothèses faites et ce qu'il reste à vérifier ; tous les champs restent modifiables dans la séance.</li><li>Lecture des intensités : vélo = % de la FTP ; course à pied = % de l'allure seuil (85 % de la VMA) ; natation = % du CSS. Durées : <code>10m</code>, <code>30s</code> ; distances : <code>400mtr</code> (« m » désigne les minutes). Les répétitions s'écrivent <code>Main Set 8x</code>.</li><li>Les boutons « ↗ Exporter Intervals.icu » produisent le texte à coller dans le Workout Builder.</li></ul></details>
-<details><summary>5. Course à pied</summary><ul><li><b>Tableau des allures</b> : temps théoriques sur 5 km, 10 km, semi et marathon pour des vitesses de 9 à 20 km/h.</li><li><b>Calculateur VMA</b> : saisissez votre VMA pour obtenir vos allures d'entraînement (sprint, VMA, SV1, SV2, endurance), les temps par distance et les distances par durée.</li><li><b>Estimation CAP</b> : temps estimés sur 4 distances ; « Voir km » affiche les passages kilométriques.</li><li><b>Course</b> : planificateur de course. Renseignez distance, objectif de temps, date et heure de départ, km de focus et de ravitaillements (séparés par « ; »), durée de ravitaillement et allure maximale, puis « Calculer ». Choisissez un fichier <code>.gpx</code> pour afficher la carte et le profil d'altitude, et « Actualiser la météo » pour la prévision horaire (16 jours maximum).</li></ul></details>
-<details><summary>6. Vélo</summary><ul><li><b>Tableau des vitesses</b> : temps théoriques de 5 à 120 km pour des vitesses moyennes de 18 à 40 km/h (pas de 1 ou 0,5 km/h). Le bouton « Imprimer / PDF » produit une page en paysage.</li><li><b>Zone FTP</b> : saisissez votre FTP pour obtenir les 7 zones de puissance.</li><li><b>PMA</b> : à partir de votre PMA et de deux efforts maximaux, TRI'PERF estime votre puissance critique (CP), W′ et l'échelle d'intensités I1 à I7.</li><li><b>Course/Sortie</b> : planificateur de sortie avec une fourchette de vitesses moyennes, des passages tous les 5 km et un résumé en 7 blocs (distance, dénivelé positif, durée, température, pluie, vent de face, rafales). Avec un GPX et « Actualiser la météo », vous obtenez la météo le long du parcours à l'heure de passage, quatre graphiques (température et ressentie, précipitations, vent et rafales, vent de face / dans le dos), des conseils de tenue et le sens du vent tous les 10 km sur la carte.</li><li><b>Entraînement</b> : construisez une séance (échauffement, blocs de fractionné, récupérations), visualisez le profil de puissance, exportez le plan vers Intervals.icu ou imprimez-le. <b>Bibliothèque</b> : enregistrez et rechargez vos séances.</li></ul></details>
+<details><summary>5. Course à pied</summary><ul><li><b>Tableau des allures</b> : temps théoriques sur 5 km, 10 km, semi et marathon pour des vitesses de 9 à 20 km/h.</li><li><b>Calculateur VMA</b> : saisissez votre VMA et, si vous le souhaitez, votre FC maxi (enregistrée dans Paramètres → Athlète). Quatre briques donnent l'estimation sur 5 km, 10 km, semi et marathon (% de VMA, vitesse, allure, temps estimé ; « Voir km » détaille les passages), puis viennent les allures d'entraînement et les tableaux de temps et de distance selon le % de VMA et selon le % de FCM. Avec la FC de repos renseignée, la FC cible suit la méthode de Karvonen ; sinon le % de FCM est utilisé tel quel.</li><li><b>Course/Sortie</b> : planificateur de course. Renseignez distance, objectif de temps, date et heure de départ, km de focus et de ravitaillements (séparés par « ; »), durée de ravitaillement et allure maximale, puis « Calculer ». Choisissez un fichier <code>.gpx</code> pour afficher la carte et le profil d'altitude, et « Actualiser la météo » pour la prévision horaire (16 jours maximum).</li></ul></details>
+<details><summary>6. Vélo</summary><ul><li><b>Tableau des vitesses</b> : temps théoriques de 5 à 120 km pour des vitesses moyennes de 18 à 40 km/h (pas de 1 ou 0,5 km/h). Le bouton « Imprimer / PDF » produit une page en paysage.</li><li><b>Zone FTP</b> : saisissez votre FTP pour obtenir les 7 zones de puissance ; avec la FC maxi vélo, un tableau cardio s'affiche sous celui des puissances.</li><li><b>PMA</b> : à partir de votre PMA et de deux efforts maximaux, TRI'PERF estime votre puissance critique (CP), W′ et l'échelle d'intensités I1 à I7, avec un tableau cardio sous celui des puissances si la FC maxi vélo est renseignée.</li><li><b>Course/Sortie</b> : planificateur de sortie avec une fourchette de vitesses moyennes, des passages tous les 5 km et un résumé en 7 blocs (distance, dénivelé positif, durée, température, pluie, vent de face, rafales). Avec un GPX et « Actualiser la météo », vous obtenez la météo le long du parcours à l'heure de passage, quatre graphiques (température et ressentie, précipitations, vent et rafales, vent de face / dans le dos), des conseils de tenue et le sens du vent tous les 10 km sur la carte.</li><li><b>Entraînement</b> : construisez une séance (échauffement, blocs de fractionné, récupérations), visualisez le profil de puissance, exportez le plan vers Intervals.icu ou imprimez-le. <b>Bibliothèque</b> : enregistrez et rechargez vos séances.</li></ul></details>
 <details><summary>7. Triathlon</summary><p>Choisissez le format (XS à XL). Modifiez soit l'allure ou la vitesse, soit directement le temps de chaque discipline : l'autre valeur est recalculée, avec les transitions T1 et T2 et le temps total.</p></details>
 <details><summary>8. Musculation</summary><ul><li><b>Minuteur</b> : définissez vos exercices (séries, temps de travail et de repos) puis « Lancer séance » : minuteur plein écran avec bips sonores (pensez à activer le son).</li><li><b>Programmes</b> : retrouvez, rechargez ou supprimez vos séances enregistrées.</li></ul></details>
 <details><summary>9. Coach</summary><ol><li>Cliquez sur « 📂 Charger Coach.xlsx » et choisissez votre fichier (feuilles Suivi, Course, Objectifs, Entrainements).</li><li><b>Objectifs</b> : échéances à venir et courses réalisées comparées au temps prédit par la VMA. <b>Tests VMA</b> : historique par coureur, un clic sur un nom isole sa courbe. <b>Entraînement</b> : séances filtrables par date, type et coureur. <b>Synthèse coureur</b> : fiche complète d'un coureur.</li><li><b>Séances hebdo</b> : préparez trois séances, exportez-les vers Intervals.icu, générez la version par coureur (selon la VMA) ou le PDF de la semaine. <b>Bibliothèque entraînements</b> : séances enregistrées.</li><li><b>Export Web</b> : crée une page publique d'une séance (sans nom de coureur). Renseignez d'abord le panneau « Publication web » (propriétaire, dépôt GitHub et jeton) pour la publier automatiquement ; sans jeton, la page est téléchargée pour que vous la déposiez à la racine du dépôt. Le lien s'affiche sous la séance.</li><li><b>Vameval</b> : test de piste avec chrono, bips et enregistrement des coureurs ; les épreuves terminées sont archivées dans l'historique.</li></ol></details>
 <details><summary>10. Outils</summary><ul><li><b>Carte ICE</b> : informations d'urgence imprimables au format carte pliable avec QR code (données conservées uniquement sur votre appareil).</li><li><b>Hauteur de selle</b>, <b>Conversion PSI–Bar</b>, <b>Préventif pneus</b>, <b>Gonflage</b> : estimations indicatives selon le type de vélo, le montage et les mesures saisies.</li><li><b>Bibliothèque vélo</b> : enregistrez vos vélos ; ils se chargent dans les autres outils et reçoivent les réglages que vous sauvegardez.</li></ul></details>
-<details><summary>11. Paramètres</summary><ul><li><b>Écran</b> : thème clair, sombre ou « Système » (suit votre appareil). Les PDF restent en couleurs sur fond blanc.</li><li><b>Athlète</b> : nom, prénom, date de naissance, poids et taille, plus vos tests de référence avec leur date : CSS (natation), VMA (course à pied) et PMA ou FTP avec le type de test (vélo). Tout est enregistré automatiquement sur cet appareil ; la VMA, la FTP ou la PMA alimentent les outils correspondants, et la carte ICE et l'outil Gonflage reprennent vos informations personnelles.</li><li><b>Sons</b> : activer les bips, régler le volume, la vibration (Android) et le maintien de l'écran allumé ; boutons de test.</li></ul></details>
+<details><summary>11. Paramètres</summary><ul><li><b>Écran</b> : thème clair, sombre ou « Système » (suit votre appareil). Les PDF restent en couleurs sur fond blanc.</li><li><b>Athlète</b> : nom, prénom, date de naissance, poids, taille et FC de repos, plus vos tests de référence avec leur date : CSS (natation), VMA et FC maxi course (course à pied), PMA ou FTP avec le type de test et la FC maxi vélo (vélo). Tout est enregistré automatiquement sur cet appareil ; la VMA, la FTP ou la PMA alimentent les outils correspondants, et la carte ICE et l'outil Gonflage reprennent vos informations personnelles.</li><li><b>Sons</b> : activer les bips, régler le volume, la vibration (Android) et le maintien de l'écran allumé ; boutons de test.</li></ul></details>
 <details><summary>12. Mettre le site en ligne (GitHub Pages)</summary><ol><li>Dans votre dépôt <code>votre-pseudo.github.io</code>, cliquez sur « Add file → Upload files ».</li><li>Déposez <code>index.html</code> (obligatoire) ainsi que les fichiers d'icône <code>favicon.ico</code>, <code>apple-touch-icon.png</code>, <code>icon-192.png</code>, <code>icon-512.png</code> et <code>manifest.webmanifest</code> (facultatifs : ils servent à l'icône sur téléphone et à l'installation comme application).</li><li>Validez avec « Commit changes » et patientez 1 à 2 minutes.</li></ol><p><b>N'y déposez jamais Coach.xlsx</b> : un dépôt gratuit est public.</p></details>
 <details><summary>13. Dépannage</summary><ul><li><b>La carte, la météo ou la lecture d'Excel ne fonctionnent pas</b> : ces fonctions utilisent Internet (cartes, météo, bibliothèques). Vérifiez votre connexion.</li><li><b>La météo n'est pas disponible</b> : les prévisions horaires couvrent environ 16 jours ; la course doit être proche.</li><li><b>Pas de bips sur téléphone</b> : touchez l'écran une fois, montez le volume « médias », désactivez le mode silencieux, puis utilisez Paramètres → Sons → « Tester un bip ». Laissez l'écran allumé pendant un test : l'application demande au téléphone de ne pas se mettre en veille, mais un verrouillage manuel coupe les bips.</li><li><b>Mes données ont disparu</b> : elles sont liées au navigateur ; restaurez une sauvegarde depuis le menu À propos.</li><li><b>Le PDF est sans couleurs</b> : dans la fenêtre d'impression, activez l'option « Graphiques d'arrière-plan ».</li></ul></details></div>`}
 
@@ -1281,7 +1302,7 @@ function pgEcran(){const t=store.get("theme","clair");
  return `<h2>Écran</h2><p class="sub">Choisissez l'apparence de l'application. Le réglage est mémorisé sur cet appareil.</p>`+
   o("clair","☀️","Clair","Fond clair, idéal en pleine lumière")+o("sombre","🌙","Sombre","Fond sombre, plus confortable le soir ou en salle")+o("systeme","🖥","Système","Suit automatiquement le réglage clair / sombre de votre appareil")+
   `<p class="sub"><i>Les impressions et les PDF restent toujours en couleurs sur fond blanc.</i></p>`}
-const ath=Object.assign({nom:"",prenom:"",naissance:"",poids:"",taille:"",css_val:"",css_date:"",vma_val:"",vma_date:"",pf_val:"",pf_date:"",pf_type:"FTP – test 20 min"},store.get("athlete",{}));
+const ath=Object.assign({nom:"",prenom:"",naissance:"",poids:"",taille:"",css_val:"",css_date:"",vma_val:"",vma_date:"",pf_val:"",pf_date:"",pf_type:"FTP – test 20 min",fc_repos:"",vma_fcm:"",pf_fcm:""},store.get("athlete",{}));
 function athAge(){const el=gi("ath_age");if(!el)return;const n=ath.naissance;if(!/^\d{4}-\d{2}-\d{2}$/.test(n)){el.textContent="";return}
  const[y,m,d]=n.split("-").map(Number),t=new Date();let a=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1==m&&t.getDate()<d))a--;el.textContent=a>=0&&a<120?`Âge : ${a} ans`:""}
 const PF_TYPES=["FTP – test 20 min","FTP – test 8 min","FTP – test 60 min","FTP – autre","PMA – test 5 min","PMA – test en rampe","PMA – autre"];
@@ -1291,15 +1312,15 @@ function athS(k,v){ath[k]=v.trim();store.set("athlete",ath);athAge();athSync()}
 function athToday(){return new Date().toLocaleDateString("sv-SE")}
 function athSaveVma(){const v=+store.get("vma",14);if(!(v>=5&&v<=30)){alert("VMA invalide.");return}ath.vma_val=fr(v,1);ath.vma_date=athToday();store.set("athlete",ath);alert(`VMA ${fr(v,1)} km/h enregistrée dans votre fiche athlète (${new Date().toLocaleDateString("fr-FR")}).`)}
 function pgAthlete(){setTimeout(athAge);
- const f=(l,k,t,ph,w)=>`<label class="crf" style="min-width:150px;max-width:${w||260}px">${l}<input type="${t||"text"}" value="${escA(ath[k]||"")}"${ph?` placeholder="${ph}"`:""}${/poids|taille|_val/.test(k)?' inputmode="decimal"':""} oninput="athS('${k}',this.value)"></label>`;
+ const f=(l,k,t,ph,w)=>`<label class="crf" style="min-width:150px;max-width:${w||260}px">${l}<input type="${t||"text"}" value="${escA(ath[k]||"")}"${ph?` placeholder="${ph}"`:""}${/poids|taille|_val|fc/.test(k)?' inputmode="decimal"':""} oninput="athS('${k}',this.value)"></label>`;
  const sel=`<label class="crf" style="min-width:200px;max-width:260px">Type de test<select onchange="athS('pf_type',this.value)">${PF_TYPES.map(t=>`<option${t==ath.pf_type?" selected":""}>${t}</option>`).join("")}</select></label>`;
  return `<h2>Athlète</h2><p class="sub">Vos informations sont enregistrées automatiquement sur cet appareil (elles ne sont jamais envoyées sur Internet).</p>
  <div class="zone">${f("Nom","nom")}${f("Prénom","prenom")}${f("Date de naissance","naissance","date")}</div>
- <div class="zone">${f("Poids (kg)","poids","text","ex. 72,5",160)}${f("Taille (cm)","taille","text","ex. 178",160)}<b id="ath_age" style="color:#102A43"></b></div>
+ <div class="zone">${f("Poids (kg)","poids","text","ex. 72,5",160)}${f("Taille (cm)","taille","text","ex. 178",160)}${f("FC repos (bpm)","fc_repos","text","ex. 52",150)}<b id="ath_age" style="color:#102A43"></b></div>
  <h3>MES TESTS DE RÉFÉRENCE</h3>
  <div class="zone"><b style="width:100%">🏊 Natation — CSS</b>${f("Allure CSS (mm:ss /100 m)","css_val","text","ex. 1:32",190)}${f("Date du test","css_date","date",null,170)}</div>
- <div class="zone"><b style="width:100%">🏃 Course à pied — VMA</b>${f("VMA (km/h)","vma_val","text","ex. 15,5",160)}${f("Date du test","vma_date","date",null,170)}</div>
- <div class="zone"><b style="width:100%">🚴 Vélo — PMA ou FTP</b>${f("Valeur (W)","pf_val","text","ex. 250",140)}${f("Date du test","pf_date","date",null,170)}${sel}</div>
+ <div class="zone"><b style="width:100%">🏃 Course à pied — VMA</b>${f("VMA (km/h)","vma_val","text","ex. 15,5",160)}${f("Date du test","vma_date","date",null,170)}${f("FC maxi course (bpm)","vma_fcm","text","ex. 190",170)}</div>
+ <div class="zone"><b style="width:100%">🚴 Vélo — PMA ou FTP</b>${f("Valeur (W)","pf_val","text","ex. 250",140)}${f("Date du test","pf_date","date",null,170)}${sel}${f("FC maxi vélo (bpm)","pf_fcm","text","ex. 180",170)}</div>
  <p class="sub" style="text-align:left"><i>Ces valeurs alimentent automatiquement les outils : la VMA pour les calculs de course à pied, la FTP ou la PMA pour le vélo, le CSS pour la natation. La carte ICE et l'outil Gonflage reprennent aussi vos informations personnelles tant que vous ne les modifiez pas directement dans ces outils.</i></p>`}
 const iceVal=k=>{if(ice[k])return ice[k];if(k=="nom")return ath.nom||"";if(k=="prenom")return ath.prenom||"";if(k=="naissance"&&/^\d{4}-\d{2}-\d{2}$/.test(ath.naissance||"")){const[y,m,d]=ath.naissance.split("-");return `${d}/${m}/${y}`}return ""};
 function gnAth(){if(!store.get("gn_w_set",false)&&num(ath.poids)>0)ot.gn_w=String(ath.poids)}
@@ -1634,7 +1655,7 @@ const soon=n=>()=>`<div class="soon"><h2>${n}</h2><p>Cet onglet sera converti da
 const MENU={
  "🏊 Natation":{"Test CSS":pgCss,"Entraînement":pgSw,"Bibliothèque":pgSwLib},
  "🚴 Vélo":{"Tableau des vitesses":pgVit,"Zone FTP":pgFTP,"PMA":pgPMA,"Course/Sortie":()=>pgCourse("velo"),"Entraînement":pgEv,"Bibliothèque":pgEvLib},
- "🏃 Course à pied":{"Tableau des allures":pgAllures,"Calculateur VMA":pgVMA,"Estimation CAP":pgCAP,"Course":()=>pgCourse("cap")},
+ "🏃 Course à pied":{"Tableau des allures":pgAllures,"Calculateur VMA":pgVMA,"Course/Sortie":()=>pgCourse("cap")},
  "🏅 Triathlon":{"Estimation Triathlon":pgTri},
  "💪 Musculation":{"Minuteur":pgMuTimer,"Programmes":pgMuProg},
  "🎯 Coach":{"Coach":pgCoach,"Vameval":pgVam},
