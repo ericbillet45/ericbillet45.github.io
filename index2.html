@@ -369,8 +369,100 @@
 </div></div>
 <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn gold" id="saveSettings">Enregistrer le profil athlète</button></div><p class="help" id="profileSaveStatus">Enregistrement automatique à chaque modification.</p>
 </div></section>
-<section class="hidden" id="view-readme"><div class="panel"><h2>Lisez-moi — prise en main</h2><div class="note">Cette version Web V9 poursuit la migration de TRI'PERF Python. Les fonctionnalités non encore portées sont identifiées dans la feuille de route et ne sont pas simulées.</div><h3>Ordre de navigation</h3><p>Entraînement : Natation, Vélo, Course à pied, Triathlon, Musculation. Puis Communauté &amp; accompagnement : Coach, Séances hebdo, Outils. Enfin Informations : Paramètres, Lisez-moi et À propos.</p><h3>Profil athlète</h3><p>Dans Paramètres, renseigne les données générales, le CSS et sa date de test, la référence FTP/PMA, l’entrejambe, la FCM vélo, la VMA et sa date de test. L’âge est calculé automatiquement.</p><h3>Sauvegarde</h3><p>Les données sont stockées dans le stockage local du navigateur. Utilise Outils → Import / export global pour transférer une sauvegarde entre appareils.</p><h3>Documents et séances</h3><p>Les séances peuvent être imprimées en PDF depuis leur aperçu. Les bibliothèques Natation, Vélo et Course à pied disposent de leurs propres fonctions d'import/export JSON.</p><h3>Fonctions encore à migrer / valider</h3><ul><li>V5 : planificateur Course/Vélo Sortie avec GPX, profil altimétrique, météo aux passages, tenue et tableau de passage.</li><li>V5 : Triathlon Sortie/Course avec chronologie Natation–T1–Vélo–T2–Course, import GPX et météo recalée sur les départs estimés.</li><li>Imports/exports Intervals.icu et protocoles de tests complets (CSS, FTP/PMA, Vameval).</li><li>Synchronisation et validation multi-navigateurs.</li></ul></div></section>
-<section class="hidden" id="view-about"><div class="panel"><h2>À propos de TRI'PERF</h2><p><b>TRI'PERF Web V16</b> — application d'entraînement et de suivi pour Natation, Vélo, Course à pied, Triathlon et Musculation.</p><p>Cette version V9 poursuit la migration de l'application Python V73, notamment les planificateurs Course/Sortie et Triathlon Sortie/Course.</p><p class="muted">Les calculs sont des aides à l'entraînement et ne remplacent pas un avis médical ni un réglage matériel réalisé par un professionnel.</p><p><a href="https://ericbillet45.github.io/" rel="noopener" target="_blank">Site TRI'PERF</a></p></div></section>
+<section class="hidden" id="view-readme">
+<div class="panel">
+<h2>📖 Lisez-moi — guide d'utilisation de TRI'PERF</h2>
+<p class="note">Ce guide explique comment utiliser les principaux modules. Saisis un ou plusieurs mots-clés pour retrouver rapidement une rubrique : par exemple <b>CSS</b>, <b>FTP</b>, <b>VMA</b>, <b>Intervals</b>, <b>GPX</b>, <b>météo</b>, <b>pression</b> ou <b>sauvegarde</b>.</p>
+<div class="form-row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
+ <label for="helpSearch" style="font-weight:700;min-width:120px">Rechercher dans l'aide</label>
+ <input id="helpSearch" type="search" placeholder="Mot-clé : natation, allure, vélo, PDF…" autocomplete="off" style="flex:1;min-width:220px">
+ <button class="btn secondary small" type="button" id="helpSearchClear">Effacer</button>
+</div>
+<p id="helpSearchCount" class="help" aria-live="polite">Toutes les rubriques sont affichées.</p>
+<div id="helpTopics">
+<article class="panel help-topic" data-keywords="demarrage navigation menu accueil présentation découvrir" style="box-shadow:none">
+<h3>1. Bien démarrer et naviguer</h3>
+<p>TRI'PERF regroupe les outils de préparation et de suivi pour la natation, le vélo, la course à pied, le triathlon et la musculation.</p>
+<ul><li>Choisis une discipline dans le menu latéral pour ouvrir ses calculateurs, bibliothèques et outils de planification.</li><li><b>Coach</b> donne accès aux raccourcis, au profil de course à pied, aux zones et aux temps théoriques.</li><li><b>Séances hebdomadaires</b> permet de préparer une organisation d'entraînement sur la semaine.</li><li><b>Outil</b> regroupe notamment les paramètres vélo, la carte ICE, la météo, le test Vameval et les sauvegardes.</li><li><b>Paramètres</b> centralise les données de référence de l'athlète. <b>Lisez-moi</b> est cette aide ; <b>À propos</b> présente l'application.</li></ul>
+<p>Sur les pages contenant plusieurs panneaux, utilise le chevron pour réduire ou développer une rubrique. Cela permet de garder à l'écran uniquement les informations utiles.</p>
+</article>
+<article class="panel help-topic" data-keywords="profil athlete paramètres poids taille naissance age FC repos FCM fréquence cardiaque CSS FTP PMA VMA entrejambe" style="box-shadow:none">
+<h3>2. Renseigner le profil de l'athlète</h3>
+<p>Ouvre <b>Paramètres</b> et complète les données générales : nom, prénom, date de naissance, taille, poids et fréquence cardiaque au repos.</p>
+<ul><li><b>Natation :</b> renseigne la CSS (vitesse critique de nage, en secondes par 100 m) et la date du test.</li><li><b>Vélo :</b> choisis la référence de puissance (FTP ou PMA), sa valeur en watts et la date du test. Renseigne également l'entrejambe et la FCM vélo.</li><li><b>Course à pied :</b> indique la VMA en km/h, la date du test et la FCM course à pied.</li></ul>
+<p>L'âge est calculé à partir de la date de naissance. La FCM vélo et la FCM course à pied sont deux champs distincts : ne les considère pas automatiquement identiques. Mets à jour les valeurs après un nouveau test.</p>
+</article>
+<article class="panel help-topic" data-keywords="natation CSS test 400 200 allure séance bloc échauffement retour calme bibliothèque intervals import export" style="box-shadow:none">
+<h3>3. Natation : test CSS et séances</h3>
+<ul><li>Dans <b>Profil et test CSS</b>, saisis les temps réalisés sur 400 m et 200 m, ainsi que la date du test, puis lance le calcul. Le logiciel détermine la CSS et affiche des repères d'allure pour structurer les entraînements.</li><li>Dans <b>Construction d'une séance de natation</b>, donne un nom à la séance, renseigne l'échauffement et le retour au calme, puis ajoute les blocs de travail avec leurs distances, répétitions et consignes proposées par l'éditeur.</li><li>Vérifie le contenu et la visualisation graphique avant d'enregistrer.</li><li>La bibliothèque permet de retrouver les séances enregistrées et d'importer ou exporter les données de la bibliothèque au format JSON.</li><li>La zone <b>Intervals.icu</b> permet de préparer un texte de séance, de le coller dans l'éditeur d'import, puis de valider pour charger les blocs reconnus.</li></ul>
+<p>La CSS dépend de la qualité du test et des conditions de réalisation. Refais le test dans des conditions comparables pour suivre son évolution.</p>
+</article>
+<article class="panel help-topic" data-keywords="vélo cyclisme FTP PMA puissance zones vitesse distance durée puissance cible séance bibliothèque intervals.icu home trainer" style="box-shadow:none">
+<h3>4. Vélo : puissance, calculs et séances</h3>
+<ul><li>Dans le profil cycliste, renseigne la FTP et, si disponible, la PMA. Les zones de puissance sont calculées à partir de la référence FTP.</li><li>Le calculateur vitesse / distance / durée estime une durée à partir de la distance et de la vitesse moyenne. La puissance cible donne un repère en fonction du pourcentage de FTP choisi.</li><li>Dans la bibliothèque, crée une séance avec un nom, un échauffement, un retour au calme et des blocs d'effort. Pour chaque bloc, règle les paramètres disponibles (durée, puissance, cadence et intensité).</li><li>Le graphique aide à visualiser l'enchaînement des blocs et leur intensité. Enregistre la séance pour la retrouver dans la liste.</li><li><b>Importer Intervals.icu :</b> ouvre la zone d'import, colle le texte de la séance puis valide pour charger les éléments reconnus dans l'éditeur. <b>Exporter Intervals.icu :</b> génère un texte à copier dans Intervals.icu.</li><li>Les fonctions d'import/export de bibliothèque servent à transférer les séances enregistrées au format JSON ; elles sont distinctes de l'échange texte Intervals.icu.</li></ul>
+<p>Les valeurs de puissance restent des cibles indicatives : vérifie que le capteur, l'étalonnage et la référence FTP sont cohérents.</p>
+</article>
+<article class="panel help-topic" data-keywords="course à pied CAP VMA calculateur prédiction allure zones séance bibliothèque fractionné Intervals.icu" style="box-shadow:none">
+<h3>5. Course à pied : VMA, allures et séances</h3>
+<ul><li>Dans le calculateur VMA, saisis une VMA ou renseigne les données demandées (distance, temps ou intensité) pour effectuer une conversion.</li><li>Les prédictions de course donnent des temps théoriques pour différentes distances. Elles ne constituent pas une garantie de performance.</li><li>Les zones et allures d'entraînement servent de repères pour organiser endurance, seuil et travail de vitesse.</li><li>Dans la bibliothèque, crée une séance, règle échauffement et retour au calme, ajoute les blocs de fractionné, puis consulte le graphique et enregistre.</li><li>Les fonctions Importer / Exporter de la bibliothèque échangent les séances au format JSON. La zone Intervals.icu permet aussi l'import et l'export de séance au format texte.</li></ul>
+<p>La VMA et les allures doivent être actualisées en fonction des tests, de la forme du moment, du terrain et des conditions météo.</p>
+</article>
+<article class="panel help-topic" data-keywords="course sortie planificateur parcours GPX météo horaire tenue carte profil passages ravitaillement spectateurs PDF impression" style="box-shadow:none">
+<h3>6. Course / Sortie : préparer un parcours</h3>
+<ol><li>Choisis le type de sortie, renseigne le nom, la date, l'heure de départ et la distance ou importe un fichier GPX.</li><li>Indique les paramètres utiles au calcul : objectif ou allure/vitesse, stratégie, ravitaillements et points de passage/focus.</li><li>Renseigne le lieu ou la ville pour la météo lorsque le module le demande.</li><li>Consulte les onglets <b>Météo horaire</b>, <b>Tenue</b>, <b>Carte &amp; profil</b> et <b>Passages</b>. Les horaires et passages sont des estimations fondées sur les paramètres saisis et le parcours importé.</li><li>Utilise l'impression / PDF pour conserver une fiche de sortie.</li></ol>
+<p>Un GPX doit contenir une trace exploitable. Contrôle le sens du parcours, la distance et le profil après import. La météo est une prévision susceptible d'évoluer ; actualise-la avant le départ.</p>
+</article>
+<article class="panel help-topic" data-keywords="triathlon estimation temps total natation vélo course transitions T1 T2 format XS S M L XL épreuve GPX météo spectateurs PDF" style="box-shadow:none">
+<h3>7. Triathlon : estimation et préparation d'épreuve</h3>
+<ul><li>Dans <b>Estimation et transitions</b>, choisis le format ou saisis les distances, puis renseigne l'allure de natation, la vitesse moyenne vélo, l'allure de course à pied et les durées T1/T2. Le calcul additionne les temps des trois disciplines et les transitions.</li><li>Vérifie les unités : allure natation en minutes:secondes par 100 m, vitesse vélo en km/h, allure CAP en minutes:secondes par km, transitions en minutes.</li><li>Dans <b>Triathlon — Sortie / Course</b>, renseigne les informations générales de l'épreuve, puis les données Natation, T1, Vélo, T2 et Course à pied.</li><li>Importe les traces GPX vélo et course à pied si elles sont disponibles. Renseigne les vitesses/allures, ravitaillements et points spectateurs.</li><li>Synchronise les étapes pour calculer les horaires prévisionnels, puis actualise la météo. Consulte les conditions par épreuve et la synthèse des parcours.</li><li>Utilise l'impression / PDF pour préparer une fiche récapitulative.</li></ul>
+<p>Les horaires d'arrivée et de passage sont prévisionnels : ils dépendent des allures, des transitions, des arrêts et de l'évolution réelle de la course.</p>
+</article>
+<article class="panel help-topic" data-keywords="musculation préparation physique exercice séries répétitions durée repos séance bibliothèque" style="box-shadow:none">
+<h3>8. Musculation : exercices et séances</h3>
+<p>Dans <b>Nouvel exercice</b>, sélectionne ou renseigne l'exercice, le nombre de séries, les répétitions ou la durée, le temps de repos et le groupe musculaire ou l'objectif. Ajoute-le à la séance en cours. Nomme et enregistre la séance, puis retrouve-la dans la bibliothèque. Les fonctions d'import/export permettent de transférer la bibliothèque.</p>
+<p>Adapte les charges, amplitudes et temps de récupération à ton niveau et à ta condition du jour. Arrête un exercice en cas de douleur inhabituelle.</p>
+</article>
+<article class="panel help-topic" data-keywords="séances hebdomadaires planning semaine organiser exporter importer entrainement" style="box-shadow:none">
+<h3>9. Séances hebdomadaires : organiser sa semaine</h3>
+<p>Utilise cette rubrique pour construire une vue d'ensemble des entraînements de la semaine. Répartis les séances selon les disciplines, les objectifs et les disponibilités, puis contrôle la charge et les temps de récupération. Les commandes d'import/export permettent de transférer les données proposées par ce module. Une planification reste à ajuster selon la fatigue, les contraintes et les imprévus.</p>
+</article>
+<article class="panel help-topic" data-keywords="outil vélo hauteur selle entrejambe pression pneus gonflage PSI BAR préventif tubeless ICE urgence carte médicale QR météo Vameval GPX" style="box-shadow:none">
+<h3>10. Outils : vélo, météo, Vameval, GPX et carte ICE</h3>
+<ul><li><b>Paramètres vélo :</b> crée et sélectionne un vélo (route, CLM, gravel, VTT ou ville selon les choix proposés). Les outils associés calculent un repère de hauteur de selle à partir de l'entrejambe, une pression indicative à partir du poids, des pneus et des conditions, une dose de préventif et la conversion PSI / bar. Les résultats peuvent être sauvegardés sur le vélo actif.</li><li><b>Météo à 3 jours :</b> saisis une ville ou un code postal puis lance la recherche pour consulter les prévisions disponibles.</li><li><b>Test Vameval :</b> renseigne le temps réalisé pour obtenir une estimation de VMA. Tu peux ensuite choisir d'utiliser cette valeur dans le profil.</li><li><b>Importer un parcours GPX :</b> charge un fichier GPX de vélo ou de course à pied dans l'outil prévu. Les planificateurs disposent également de leurs propres champs d'import lorsque nécessaire.</li><li><b>Carte ICE :</b> complète les coordonnées d'identité, les contacts d'urgence et les informations médicales utiles. Vérifie chaque donnée avant impression. Le QR code et la carte peuvent rendre ces informations accessibles à toute personne qui les consulte : ne partage la carte qu'en connaissance de cause.</li></ul>
+</article>
+<article class="panel help-topic" data-keywords="sauvegarde données stockage local navigateur export import global JSON transférer appareil perte données" style="box-shadow:none">
+<h3>11. Sauvegarder et transférer ses données</h3>
+<p>Les données de l'application sont principalement conservées dans le stockage local du navigateur et sur l'appareil utilisé. Elles ne sont donc pas automatiquement synchronisées entre plusieurs appareils ou navigateurs.</p>
+<ol><li>Ouvre <b>Outil → Import / export global</b>.</li><li>Utilise <b>Exporter toutes les données</b> et conserve le fichier de sauvegarde dans un emplacement sûr.</li><li>Sur l'autre appareil, ouvre TRI'PERF, puis utilise <b>Importer une sauvegarde</b> et sélectionne le fichier exporté.</li></ol>
+<p>Effectue régulièrement une sauvegarde, notamment avant de changer de navigateur, de vider les données du navigateur ou de réinitialiser l'appareil. Les bibliothèques de séances disposent aussi de leurs propres exports JSON : ils ne remplacent pas la sauvegarde globale.</p>
+</article>
+<article class="panel help-topic" data-keywords="PDF imprimer documents séance impression rapport export" style="box-shadow:none">
+<h3>12. Imprimer ou enregistrer un PDF</h3>
+<p>Lorsqu'un bouton <b>Imprimer / PDF</b> ou une icône d'impression est disponible, ouvre l'aperçu puis utilise la fenêtre d'impression du navigateur. Sélectionne « Enregistrer au format PDF » comme destination. Vérifie l'orientation, les marges et l'échelle avant de valider.</p>
+</article>
+<article class="panel help-topic" data-keywords="erreur problème correction données calcul météo navigateur aide contact évolution" style="box-shadow:none">
+<h3>13. En cas de difficulté</h3>
+<ul><li>Vérifie d'abord que les champs obligatoires sont renseignés et que les unités correspondent à celles indiquées à l'écran.</li><li>Pour une météo indisponible, contrôle le nom de la ville, la connexion Internet et réessaie plus tard : le service météo externe peut être momentanément indisponible.</li><li>Pour un fichier GPX, vérifie qu'il s'agit bien d'un fichier valide contenant une trace.</li><li>Pour un résultat surprenant, contrôle les valeurs de profil, la date des tests, les distances, les allures et les vitesses. Compare le résultat avec une source fiable avant de l'utiliser.</li><li>Pour toute demande d'évolution, anomalie ou correction, transmets une description du problème, les étapes pour le reproduire et, si possible, une capture d'écran à l'adresse indiquée dans <b>À propos</b>.</li></ul>
+</article>
+<article class="panel help-topic" data-keywords="avertissement responsabilité fiabilité outil aide erreur données médical sécurité entraînement matériel vérification" style="box-shadow:none">
+<h3>14. Avertissement important — outil d'aide</h3>
+<p>TRI'PERF est un <b>outil d'aide à la préparation, à l'entraînement et à l'estimation</b>. Il est fourni à titre indicatif, sans garantie d'exactitude, d'exhaustivité ou d'adéquation à une situation particulière. Des erreurs de saisie, de calcul, de conversion, de prévision ou d'affichage peuvent survenir.</p>
+<p><b>L'utilisateur reste seul responsable de la vérification des données et des décisions prises à partir des résultats.</b> Aucun résultat ne doit être considéré comme une mesure certifiée, une prescription médicale, un diagnostic, une garantie de performance ou une consigne de sécurité. Vérifie les informations importantes auprès de sources compétentes et de professionnels qualifiés. N'utilise pas l'application pour remplacer un avis médical, un contrôle mécanique ou les consignes officielles d'une épreuve.</p>
+<p>Dans les limites autorisées par la loi, l'éditeur ne saurait être tenu responsable des conséquences liées à l'utilisation de données erronées, incomplètes ou mal interprétées, ni des décisions prises sur leur fondement.</p>
+</article>
+</div>
+<p id="helpNoResults" class="note hidden">Aucun sujet ne correspond à cette recherche. Essaie un terme plus court ou un autre mot-clé.</p>
+</div>
+</section>
+<section class="hidden" id="view-about"><div class="panel"><h2>À propos de TRI'PERF</h2>
+<p><b>TRI'PERF Web V21.9</b> — application d'aide à la préparation et au suivi en natation, vélo, course à pied, triathlon et musculation.</p>
+<p>Cette application a été développée par <b>E. Billet</b> avec l'aide de l'intelligence artificielle (IA).</p>
+<h3>Un outil d'aide, pas une source de données certifiée</h3>
+<p>TRI'PERF est proposé à titre indicatif. Les calculs, estimations, prévisions et informations affichés peuvent comporter des erreurs ou être incomplets. L'utilisateur doit vérifier les résultats et reste responsable de leur utilisation. L'application ne remplace ni un avis médical, ni les recommandations d'un entraîneur ou d'un professionnel du cycle, ni les informations officielles d'une épreuve. Dans les limites autorisées par la loi, aucune responsabilité ne saurait être engagée du fait de données erronées ou de décisions prises sur leur fondement.</p>
+<h3>Suggestions, évolutions et corrections</h3>
+<p>Les retours sont les bienvenus pour faire évoluer l'application, corriger une anomalie ou proposer une nouvelle fonctionnalité. Adresse de contact (espaces volontairement ajoutés) : <b>eric.billet @ gmail. com</b>.</p>
+<p><a href="https://ericbillet45.github.io/" rel="noopener" target="_blank">Site TRI'PERF</a></p>
+</div></section>
 <section class="hidden" id="view-publish">
 <div class="panel"><h2>Publication d'une séance sur GitHub Pages</h2>
 <p class="muted">Renseigne les paramètres du dépôt GitHub. La séance est publiée comme une page HTML indépendante, sans remplacer la page d'accueil.</p>
@@ -793,6 +885,15 @@ function initSwimAndTriathlonCollapsiblePanels(){
  });
 }
 initSwimAndTriathlonCollapsiblePanels();
+
+function initHelpSearch(){
+ const input=$('helpSearch'),clear=$('helpSearchClear'),count=$('helpSearchCount'),empty=$('helpNoResults'),topics=[...document.querySelectorAll('#helpTopics .help-topic')];
+ if(!input||!count||!topics.length)return;
+ const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ function filter(){const q=normalize(input.value),terms=q.split(/\s+/).filter(Boolean);let shown=0;topics.forEach(topic=>{const haystack=normalize((topic.dataset.keywords||'')+' '+topic.innerText);const match=terms.every(term=>haystack.includes(term));topic.classList.toggle('hidden',!match);if(match)shown++});count.textContent=q?`${shown} rubrique(s) trouvée(s) sur ${topics.length}.`:'Toutes les rubriques sont affichées.';empty.classList.toggle('hidden',shown!==0)}
+ input.addEventListener('input',filter);clear?.addEventListener('click',()=>{input.value='';filter();input.focus()});
+}
+initHelpSearch();
 
 </script>
 </body></html>
