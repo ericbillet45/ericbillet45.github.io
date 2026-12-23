@@ -872,6 +872,9 @@ initBikePlanner();
 restoreRouteState();restoreTriState();if(!$('cpDate').value)$('cpDate').value=new Date().toISOString().slice(0,10);if(!$('trDate').value)$('trDate').value=new Date().toISOString().slice(0,10);function syncCourseFields(){const bike=val('cpSport')==='bike';$('cpGoalField').classList.toggle('hidden',bike);$('cpPaceField').classList.toggle('hidden',bike);$('cpBikeMinField').classList.toggle('hidden',!bike);$('cpBikeMaxField').classList.toggle('hidden',!bike)}$('cpSport').addEventListener('change',()=>{syncCourseFields();saveRouteState()});syncCourseFields();['cpName','cpDate','cpStart','cpDistance','cpGoal','cpPaceCap','cpStrategy','cpFuel','cpFuelTime','cpFocus','cpPlace','cpBikeMin','cpBikeMax'].forEach(id=>$(id).addEventListener('change',saveRouteState));['trName','trFormat','trDate','trStart','trPlace','trSwimDist','trSwimPace','trWater','trT1','trBikeDist','trBikeMin','trBikeMax','trBikeFuel','trBikeFuelTime','trT2','trRunDist','trRunPace','trSpectatorNotes'].forEach(id=>$(id).addEventListener('change',saveTriState));$('trFormat').addEventListener('change',()=>{const presets={XS:[400,10,2.5],S:[750,20,5],M:[1500,40,10],L:[1900,90,21.1],XL:[3800,180,42.2]};const x=presets[val('trFormat')];if(x){$('trSwimDist').value=x[0];$('trBikeDist').value=x[1];$('trRunDist').value=x[2];saveTriState()}});
 
 load();
+// Les vues Natation et Course à pied sont initialisées après le chargement des données.
+// On applique donc les panneaux repliables à ce stade, puis on sécurise leur présence.
+initMenuCollapsiblePanels();
 activateTriStage(localStorage.getItem("triperf_tri_active_stage_v6")||"general");
 navigate("swim");
 
