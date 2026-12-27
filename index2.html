@@ -194,6 +194,13 @@
 #swimPaneTraining .discipline-grid{grid-template-columns:minmax(0,1fr)} .settings-tabs{flex-wrap:wrap} #bikeInventory{overflow-x:auto} #coachPane4 .session-list{margin-top:12px}
 </style></head>
 <body>
+<!-- Champs de compatibilité conservés pour les fonctions historiques encore utilisées au démarrage. -->
+<div id="legacyCompatibility" hidden aria-hidden="true">
+  <input id="vma" type="hidden" value="">
+  <input id="athlete" type="hidden" value="">
+  <div id="profileMetrics"></div>
+  <button id="saveProfile" type="button"></button>
+</div>
 <div class="app">
 <aside>
 <div class="brand"><strong>TRI'PERF</strong><small>ENTRAÎNEMENT • PERFORMANCE</small></div>
