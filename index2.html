@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<meta content="#102a43" name="theme-color"/><title>TRI'PERF Web V23.6 — Entraînement multisport</title>
+<meta content="#102a43" name="theme-color"/><title>TRI'PERF Web V24.3 — Entraînement multisport</title>
 <style>
 #runPaceResult{background:#e3f2fb;color:#17496b;border:1px solid #bfdeef;border-radius:10px;padding:10px 14px;text-align:center;width:fit-content;max-width:100%;margin:12px auto;font-size:18px}
 .run-prediction-panel #openRunPaces{width:100%}
@@ -180,6 +180,18 @@
 
 @media print{body.coach-print-mode #coachAthletePrint .coach-chart{display:block!important;overflow:visible!important;break-inside:avoid}body.coach-print-mode #coachAthletePrint svg{width:100%!important;height:auto!important}body.coach-print-mode #coachAthletePrint .coach-legend{display:flex!important;flex-wrap:wrap}}
 .bike-auto-result{background:#e1f1fb;color:#17496b;border:1px solid #b6d9ef;border-radius:10px;text-align:center;padding:10px 14px;margin:12px auto 0;width:fit-content;min-width:145px;font-weight:800}.run-library-card .row{margin-bottom:10px}[role=tabpanel][hidden]{display:none!important}
+
+/* V24.3 — éditeurs de séances en pleine largeur */
+#bikeTrainingPane .discipline-grid,
+#strengthPrepContent .discipline-grid{grid-template-columns:minmax(0,1fr)}
+#bikeTrainingPane .discipline-card,
+#strengthPrepContent .discipline-card{width:100%;min-width:0}
+/* Boutons d'impression compacts : fond transparent */
+.print-transparent{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--navy)!important}
+.print-transparent:hover{background:#e8eef466!important;filter:none!important}
+/* Détail des prédictions : icône liste sans fond */
+.run-pred-card .pred-view-list{background:transparent!important;border:0!important;box-shadow:none!important;color:#17324d!important;font-size:21px;line-height:1}
+.run-pred-card .pred-view-list:hover{background:#ffffff55!important;transform:none!important}
 </style>
 <link crossorigin="" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" rel="stylesheet"/><script crossorigin="" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>
 .coach-athlete-summary .athlete-vma{background:#eee5f7;border:1px solid #d6c3e9;border-left:5px solid #8155a6}
@@ -221,7 +233,7 @@
 <button class="navbtn" data-view="about"><span class="nav-icon">ⓘ</span><span class="nav-label">À propos</span></button>
 <div class="nav-separator"></div>
 <button aria-label="Réduire le menu latéral" class="sidebar-toggle" id="sidebarToggle" title="Réduire le menu latéral" type="button">◀ <span>Réduire</span></button>
-<div class="navfoot">TRI'PERF Web V24.2 • Données conservées dans ce navigateur.</div>
+<div class="navfoot">TRI'PERF Web V24.3 • Données conservées dans ce navigateur.</div>
 </aside>
 <main class="main">
 <header class="topline"><div><div class="eyebrow">TRI'PERF / ESPACE ATHLÈTE</div><h1 class="page-title" id="pageTitle">Natation</h1></div><div class="status" id="saveStatus">● Sauvegarde locale activée</div></header>
@@ -533,7 +545,8 @@ Cooldown
 </div>
 </section>
 <section class="hidden" id="view-about"><div class="panel"><h2>À propos de TRI'PERF</h2>
-<p><b>TRI'PERF Web V23.6</b> — application d'aide à la préparation et au suivi en natation, vélo, course à pied, triathlon et musculation.</p>
+<p><b>Version de l’application : V24.3</b></p>
+<p>TRI'PERF Web — application d'aide à la préparation et au suivi en natation, vélo, course à pied, triathlon et musculation.</p>
 <p>Cette application a été développée par <b>E. Billet</b> avec l'aide de l'intelligence artificielle (IA).</p>
 <h3>Un outil d'aide, pas une source de données certifiée</h3>
 <p>TRI'PERF est proposé à titre indicatif. Les calculs, estimations, prévisions et informations affichés peuvent comporter des erreurs ou être incomplets. L'utilisateur doit vérifier les résultats et reste responsable de leur utilisation. L'application ne remplace ni un avis médical, ni les recommandations d'un entraîneur ou d'un professionnel du cycle, ni les informations officielles d'une épreuve. Dans les limites autorisées par la loi, aucune responsabilité ne saurait être engagée du fait de données erronées ou de décisions prises sur leur fondement.</p>
@@ -796,7 +809,7 @@ function renderRunning(){const v=currentVma();if(v){$('runZones').classList.remo
 const RUN_PREDICTIONS=[{name:'5 km',distance:5,pct:.90,cls:'p5'},{name:'10 km',distance:10,pct:.85,cls:'p10'},{name:'Semi',distance:21.0975,pct:.80,cls:'psemi'},{name:'Marathon',distance:42.195,pct:.75,cls:'pmarathon'}];
 function runPredictionData(item,v){const speed=v*item.pct,seconds=item.distance/speed*3600;return{...item,speed,seconds,paceSeconds:3600/speed}}
 function runSplitRows(pred){const rows=[];let km=1;while(km<pred.distance-1e-6){const sec=km*pred.paceSeconds;rows.push({km,split:pred.paceSeconds,cumulative:sec});km++}const last=pred.distance-Math.floor(pred.distance);if(last>1e-6){rows.push({km:pred.distance,split:last*pred.paceSeconds,cumulative:pred.seconds})}else if(!rows.length||Math.abs(rows.at(-1).km-pred.distance)>1e-6){rows.push({km:pred.distance,split:pred.paceSeconds,cumulative:pred.seconds})}return rows}
-function renderRunPredictionCards(v){$('runPredictionCards').innerHTML=RUN_PREDICTIONS.map((item,i)=>{const p=runPredictionData(item,v);return `<article class="run-pred-card ${p.cls}"><h4>${p.name}</h4><button class="pred-view" data-run-pred-view="${i}" title="Voir les temps de passage" aria-label="Voir le détail ${p.name}">👁</button><span class="pred-time">${timeText(p.seconds)}</span><div class="pred-stats"><div><span>Distance</span><b>${fmtNum(p.distance, p.distance===21.0975||p.distance===42.195?3:0)} km</b></div><div><span>% VMA</span><b>${Math.round(p.pct*100)} %</b></div><div><span>Vitesse</span><b>${fmtNum(p.speed,2)} km/h</b></div><div><span>Allure</span><b>${pace(p.speed)}</b></div></div></article>`}).join('');$('runPredictionCards').querySelectorAll('[data-run-pred-view]').forEach(b=>b.onclick=()=>showRunPredictionDetail(+b.dataset.runPredView,v))}
+function renderRunPredictionCards(v){$('runPredictionCards').innerHTML=RUN_PREDICTIONS.map((item,i)=>{const p=runPredictionData(item,v);return `<article class="run-pred-card ${p.cls}"><h4>${p.name}</h4><button class="pred-view pred-view-list" data-run-pred-view="${i}" title="Voir les temps de passage" aria-label="Voir le détail ${p.name}">☷</button><span class="pred-time">${timeText(p.seconds)}</span><div class="pred-stats"><div><span>Distance</span><b>${fmtNum(p.distance, p.distance===21.0975||p.distance===42.195?3:0)} km</b></div><div><span>% VMA</span><b>${Math.round(p.pct*100)} %</b></div><div><span>Vitesse</span><b>${fmtNum(p.speed,2)} km/h</b></div><div><span>Allure</span><b>${pace(p.speed)}</b></div></div></article>`}).join('');$('runPredictionCards').querySelectorAll('[data-run-pred-view]').forEach(b=>b.onclick=()=>showRunPredictionDetail(+b.dataset.runPredView,v))}
 function showRunPredictionDetail(index,v){const p=runPredictionData(RUN_PREDICTIONS[index],v),rows=runSplitRows(p);$('runModalTitle').textContent=`${p.name} — détail des passages`;$('runPredictionDetails').innerHTML=`<div class="run-modal-metrics"><div class="metric"><span>Temps estimé</span><b>${timeText(p.seconds)}</b></div><div class="metric"><span>Allure cible</span><b>${pace(p.speed)}</b></div><div class="metric"><span>🏃 Vitesse moyenne</span><b>${fmtNum(p.speed,2)} km/h</b></div><div class="metric"><span>Intensité</span><b>${Math.round(p.pct*100)} % VMA</b></div></div><p class="help">Passages calculés à allure constante, sans arrêt ni variation de terrain. Le dernier passage correspond à la distance officielle exacte.</p><div style="overflow-x:auto"><table class="run-split-table"><thead><tr><th>Point de passage</th><th>Temps du segment</th><th>Temps cumulé</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${fmtNum(r.km,r.km%1?3:0)} km</td><td>${timeText(r.split)}</td><td><b>${timeText(r.cumulative)}</b></td></tr>`).join('')}</tbody></table></div><div class="note" style="margin-top:14px">Conseil : sur semi et marathon, cette prédiction fondée uniquement sur la VMA reste indicative. Vérifie sa cohérence avec ton endurance spécifique et tes sorties longues.</div>`;$('runPredictionModal').classList.remove('hidden')}
 $('closeRunPrediction').onclick=()=>$('runPredictionModal').classList.add('hidden');$('runPredictionModal').addEventListener('click',e=>{if(e.target.id==='runPredictionModal')$('runPredictionModal').classList.add('hidden')});
 function renderRunPacesTable(){const distances=[5,10,21.0975,42.195];$('runPacesTable').querySelector('tbody').innerHTML=Array.from({length:23},(_,i)=>9+i*.5).map(v=>`<tr><td><b>${fmtNum(v,1)} km/h</b></td><td>${pace(v)}</td>${distances.map(d=>`<td>${timeText(d/v*3600)}</td>`).join('')}</tr>`).join('')}
@@ -832,6 +845,9 @@ function weatherIcon(code){if(code===0)return'☀️';if([1,2].includes(code))re
 async function weatherFor(lat,lon,label){const box=$('homeWeatherResult');box.className='empty';box.textContent='Chargement des prévisions…';try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_direction_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`;const r=await fetch(u);if(!r.ok)throw Error('Service météo indisponible');const d=await r.json();localStorage.setItem('triperf_weather_location',JSON.stringify({lat,lon,label}));$('homeWeatherPlace').value=label;const periods=[['Matin',8],['Après-midi',14],['Soir',20]];const rows=d.daily.time.map((day)=>{const cells=periods.map(([name,target])=>{let best=-1,delta=1e9;d.hourly.time.forEach((t,i)=>{if(t.slice(0,10)===day){const hour=Number(t.slice(11,13)),diff=Math.abs(hour-target);if(diff<delta){delta=diff;best=i}}});if(best<0)return `<div class="home-weather-period"><b>${name}</b><span>Indisponible</span></div>`;const code=d.hourly.weather_code[best],rain=Number(d.hourly.precipitation[best]||0),prob=d.hourly.precipitation_probability?.[best],wind=Number(d.hourly.wind_speed_10m[best]||0),dir=Number(d.hourly.wind_direction_10m[best]||0),temp=d.hourly.temperature_2m[best];return `<div class="home-weather-period"><b>${name}</b><div class="home-weather-condition"><span class="home-weather-icon">${weatherIcon(code)}</span><span>${esc(bpWeatherCode(code).replace(/^\S+\s*/,''))}</span></div><div>🌡️ ${Math.round(temp)} °C</div><div>💨 ${Math.round(wind)} km/h · ${windCompass(dir)} (${Math.round(dir)}°)</div><div>💧 ${rain.toFixed(1)} mm${prob!=null?` · ${Math.round(prob)} %`:''}</div></div>`}).join('');return `<div class="home-weather-day"><h3>${new Date(day+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long'})}</h3><div class="home-weather-periods">${cells}</div></div>`}).join('');box.className='home-weather-grid';box.innerHTML=`<div class="muted" style="grid-column:1/-1;font-weight:700">📍 ${esc(label)}</div>${rows}`}catch(e){box.className='empty';box.textContent='Impossible de charger la météo : '+e.message}}
 async function searchHomeWeather(){const q=$('homeWeatherPlace').value.trim();if(!q){toast('Indique une ville ou un code postal.');return}const box=$('homeWeatherResult');box.textContent='Recherche du lieu…';try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=fr&format=json`),d=await r.json();if(!d.results?.length)throw Error('Lieu introuvable');const p=d.results[0];await weatherFor(p.latitude,p.longitude,[p.name,p.admin1,p.country].filter(Boolean).join(', '))}catch(e){box.className='empty';box.textContent=e.message}}
 function locateHomeWeather(){if(!navigator.geolocation){toast('Géolocalisation indisponible.');return}const box=$('homeWeatherResult');box.className='empty';box.textContent='Localisation en cours…';navigator.geolocation.getCurrentPosition(p=>weatherFor(p.coords.latitude,p.coords.longitude,'Ma position'),()=>{box.textContent='Position non accessible. Tu peux saisir une ville.';toast('Position non accessible.')})}
+function applyTransparentPrintButtons(root=document){root.querySelectorAll('button').forEach(b=>{const label=[b.textContent,b.getAttribute('aria-label'),b.title,b.id].filter(Boolean).join(' ').toLowerCase();if(/imprimer|print|pdf/.test(label))b.classList.add('print-transparent')})}
+applyTransparentPrintButtons();
+new MutationObserver(()=>applyTransparentPrintButtons()).observe(document.body,{childList:true,subtree:true});
 $('homeWeatherSearch').addEventListener('click',searchHomeWeather);$('homeWeatherPlace').addEventListener('keydown',e=>{if(e.key==='Enter')searchHomeWeather()});$('homeWeatherLocate').addEventListener('click',locateHomeWeather);
 $('homeBrand').addEventListener('click',()=>{navigate('home');const saved=localStorage.getItem('triperf_weather_location');if(saved){try{const p=JSON.parse(saved);weatherFor(p.lat,p.lon,p.label)}catch(e){}}else if($('homeWeatherPlace').value.trim())searchHomeWeather();else locateHomeWeather()});$('homeBrand').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('homeBrand').click()}});
 $('globalExport').addEventListener('click',()=>{save();const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=u;a.download='TRIPERF_sauvegarde_complete.json';a.click();URL.revokeObjectURL(u)});$('globalImport').addEventListener('click',()=>$('globalFile').click());$('globalFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x||!Array.isArray(x.sessions)||!x.swim||!x.cycling||!x.running)throw Error("Sauvegarde TRI\'PERF non reconnue");state={...state,...x};save();$('vma').value=state.vma||'';$('athlete').value=state.athlete||'';renderAll();toast('Sauvegarde globale restaurée.')}catch(err){toast('Import impossible : '+err.message)}e.target.value=''});
@@ -1013,7 +1029,9 @@ load();
 // On applique donc les panneaux repliables à ce stade, puis on sécurise leur présence.
 initMenuCollapsiblePanels();
 activateTriStage(localStorage.getItem("triperf_tri_active_stage_v6")||"general");
-navigate("swim");
+navigate("home");
+// Au démarrage, restaurer automatiquement le dernier lieu météo utilisé.
+try{const lastWeather=JSON.parse(localStorage.getItem('triperf_weather_location')||'null');if(lastWeather&&Number.isFinite(Number(lastWeather.lat))&&Number.isFinite(Number(lastWeather.lon))){weatherFor(Number(lastWeather.lat),Number(lastWeather.lon),lastWeather.label||'Dernière localisation');}}catch(e){console.warn('Localisation météo mémorisée illisible.',e)}
 
 // ICE initialisée par ses gestionnaires dédiés.
 
